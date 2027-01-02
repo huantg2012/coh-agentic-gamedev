@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/outcrop",
+  "stage": "review",
+  "basedOn": "rift-sites-kilns-outcrop-surface-v01",
+  "title": "倒卷灰页 · 整体验收 · 余烬脊",
+  "note": "炭层被逆风从陡端掀起，迎风面卷成空腔，背风面退成薄页。玩家从断层的走向读出岩壁转角。 地图工坊实景，低污染，地图种子 92，天气种子 28。X 798　Y 452。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 现场"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 含材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:05:44.942Z"
+}

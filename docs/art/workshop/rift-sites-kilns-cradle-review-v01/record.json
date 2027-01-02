@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/cradle",
+  "stage": "review",
+  "basedOn": "rift-sites-kilns-cradle-surface-v01",
+  "title": "三耳支烧托 · 整体验收 · 余烬脊",
+  "note": "窑工用三只带釉的支碗托住坯料，停火后碗边裂成薄片，残料积在中心。 地图工坊实景，低污染，地图种子 92，天气种子 28。X 417　Y 501。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 现场"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 含材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:05:44.944Z"
+}

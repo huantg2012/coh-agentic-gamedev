@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/ruptured-film/supply",
+  "stage": "review",
+  "basedOn": "rift-sites-soundings-supply-surface-v03",
+  "title": "系缆补给架 · 整体验收 · 破膜盆地",
+  "note": "缆轴压在架的一头，三枚结网浮囊悬在另一头。架脚沿旧舷板低伏，可供遮挡。 地图工坊实景，低污染，地图种子 156，天气种子 20。设施 cover-r100-kindling-contested-1。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 现场"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 含材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:05:44.964Z"
+}

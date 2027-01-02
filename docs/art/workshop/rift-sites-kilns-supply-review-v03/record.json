@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/supply",
+  "stage": "review",
+  "basedOn": "rift-sites-kilns-supply-surface-v03",
+  "title": "窑砖炭槽 · 整体验收 · 余烬脊",
+  "note": "一只翻斗接炭，一只翻起倒灰。扇齿停在半程，斗口勾出低矮掩体的两端。 地图工坊实景，低污染，地图种子 92，天气种子 28。设施 cover-r100-kindling-contested-2。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 现场"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 含材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:05:44.935Z"
+}

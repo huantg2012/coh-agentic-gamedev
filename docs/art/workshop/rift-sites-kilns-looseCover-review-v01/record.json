@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/looseCover",
+  "stage": "review",
+  "basedOn": "rift-sites-kilns-looseCover-surface-v01",
+  "title": "封火风阀 · 整体验收 · 余烬脊",
+  "note": "停窑后用陶锥封死风口，重环紧箍裂开的釉壳。围绕阀体可从四边探身。 地图工坊实景，低污染，地图种子 92，天气种子 28。临时草案中的手放掩体。X 556　Y 428。",
+  "files": [
+    {
+      "file": "field.jpg",
+      "name": "地图工坊 · 现场"
+    },
+    {
+      "file": "finished.glb",
+      "name": "可旋转成品 · 含材质"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:05:44.938Z"
+}

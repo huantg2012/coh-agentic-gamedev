@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>裂隙静物图册 · 最后的守灯人</title>
+    <style>
+      :root {
+        --bg: #0e1415;
+        --paper: #151e1f;
+        --faint: #202b2b;
+        --line: #334141;
+        --ink: #f0ece0;
+        --mute: #b0bcb8;
+        --gold: #dfc28b;
+        --sea: #99d9c7;
+        --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse at top left, #192727 0, transparent 55vw), var(--bg);
+        min-height: 100vh;
+        color: var(--ink);
+        font:
+          15px/1.6 system-ui,
+          'PingFang SC',
+          sans-serif;
+      }
+      main {
+        width: min(94%, 1800px);
+        margin: auto;
+        padding: clamp(24px, 4vw, 68px) 0 36px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font: 550 clamp(2.05rem, 3.4vw, 3.7rem) / 1.4 var(--serif);
+        letter-spacing: 0.08em;
+      }
+      h2 {
+        font-size: clamp(1.4rem, 1.55vw, 1.8rem);
+        letter-spacing: 0.04em;
+      }
+      a {
+        color: var(--sea);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      a,
+      button {
+        touch-action: manipulation;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        background: none;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        cursor: default;
+      }
+      svg {
+        display: block;
+        flex: none;
+      }
+      header,
+      .tools,
+      nav,
+      .bar,
+      .title,
+      .links,
+      footer,
+      .intro,
+      .brand,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem 1.4rem;
+        flex-wrap: wrap;
+      }
+      header,
+      .tools,
+      .row,
+      .title,
+      .bar,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        align-items: flex-end;
+        padding-bottom: clamp(18px, 2vw, 34px);
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        color: var(--gold);
+        font-size: 13px;
+        letter-spacing: 0.18em;
+        gap: 12px;
+        margin-bottom: 5px;
+      }
+      .brand::before {
+        content: '';
+        height: 1px;
+        width: 24px;
+        background: var(--gold);
+      }
+      .intro {
+        gap: clamp(14px, 1.7vw, 28px);
+        flex-wrap: nowrap;
+      }
+      .mark {
+        color: var(--gold);
+        width: clamp(50px, 5vw, 83px);
+      }
+      header nav {
+        font-size: 14px;
+        gap: 1.25rem;
+        padding-bottom: 7px;
+      }
+      header a {
+        color: var(--mute);
+      }
+      .tools {
+        padding: 22px 0 11px;
+        gap: 0.9rem 1.5rem;
+        justify-content: flex-start;
+      }
+      #mode {
+        gap: 0;
+        padding: 3px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        border-radius: 7px;
+      }
+      #mode button {
+        font-size: 14px;
+        padding: 8px 17px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      #mode button[aria-pressed='true'] {
+        background: var(--gold);
+        color: #1b201e;
+        font-weight: 600;
+      }
+      #filter {
+        gap: 6px;
+      }
+      #filter button {
+        padding: 9px 16px;
+        font-weight: 550;
+        letter-spacing: 0.025em;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        color: var(--mute);
+      }
+      #filter button:hover,
+      #mode button[aria-pressed='false']:hover {
+        background: #253232;
+        color: var(--ink);
+      }
+      #filter button[aria-pressed='true'] {
+        border-color: #698d84;
+        color: #c9f6e9;
+        background: #253d39;
+      }
+      .bar {
+        gap: 5px;
+        margin-bottom: clamp(16px, 1.7vw, 27px);
+        font-size: 14px;
+      }
+      .hint {
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .steps {
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .steps button {
+        padding: 8px clamp(12px, 1vw, 20px);
+        color: var(--mute);
+        border-bottom: 2px solid transparent;
+      }
+      .steps button[aria-pressed='true'] {
+        color: var(--gold);
+        border-color: var(--gold);
+        font-weight: 600;
+      }
+      .steps button:hover {
+        color: var(--ink);
+        background: var(--faint);
+      }
+      #gallery {
+        display: grid;
+        gap: clamp(16px, 1.4vw, 26px);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      article {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        --accent: var(--sea);
+        background: var(--paper);
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 6px 22px #0002;
+      }
+      article[data-world='kilns'] {
+        --accent: #e4ad89;
+      }
+      article[data-world='soundings'] {
+        --accent: #abbfea;
+      }
+      .frame {
+        position: relative;
+        display: grid;
+        place-items: center;
+        background: #0a0f11;
+        isolation: isolate;
+        overflow: hidden;
+        min-width: 0;
+        min-height: 0;
+      }
+      .plate {
+        aspect-ratio: 1.65;
+        width: 100%;
+        cursor: zoom-in;
+      }
+      #gallery[data-wide='true'] .plate {
+        aspect-ratio: 2.1;
+      }
+      .plate:focus-visible {
+        outline-offset: -3px;
+      }
+      .plate::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 1px solid #fff1;
+        pointer-events: none;
+      }
+      .plate:hover::after {
+        border-color: var(--accent);
+      }
+      .enlarge {
+        color: white;
+        position: absolute;
+        display: grid;
+        place-items: center;
+        height: 32px;
+        width: 32px;
+        top: 10px;
+        right: 10px;
+        border: 1px solid #ffffff29;
+        border-radius: 4px;
+        background: #0c14168f;
+      }
+      .plate:hover .enlarge {
+        background: #0c1416ea;
+      }
+      .frame img {
+        display: block;
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        inset: 0;
+      }
+      .clip {
+        position: absolute;
+        overflow: hidden;
+        inset: 0;
+        margin: auto;
+      }
+      .clip img {
+        max-width: none;
+        max-height: none;
+        height: auto;
+      }
+      .status {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      .copy {
+        padding: clamp(14px, 1.35vw, 24px);
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+      .place {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+      }
+      .place::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        transform: rotate(45deg);
+        background: currentColor;
+      }
+      .place span {
+        color: var(--mute);
+        letter-spacing: 0.04em;
+      }
+      .title {
+        gap: 0.4rem 1rem;
+        margin: 7px 0 10px;
+        align-items: baseline;
+      }
+      .title small {
+        color: var(--mute);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+      }
+      .copy p {
+        font-size: 14px;
+        line-height: 1.85;
+        color: #c3ceca;
+        flex: 1;
+        padding-bottom: 17px;
+      }
+      .links {
+        font-size: 13px;
+        gap: 0.3rem 1.4rem;
+      }
+      .copy .links {
+        border-top: 1px solid var(--line);
+        padding-top: 13px;
+      }
+      footer {
+        margin-top: 25px;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      footer span {
+        color: var(--gold);
+        letter-spacing: 0.06em;
+      }
+      dialog {
+        margin: auto;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        max-width: none;
+        max-height: none;
+        width: min(97vw, 2100px);
+        height: 96vh;
+        height: 96dvh;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      dialog[open] {
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        background: #040708eb;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      .row,
+      .bottom {
+        padding: 12px clamp(12px, 2vw, 31px);
+      }
+      .row {
+        gap: 8px;
+      }
+      .row h2 {
+        font-size: clamp(1.05rem, 2vw, 1.5rem);
+      }
+      .row .links {
+        gap: 6px;
+      }
+      .square {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 3px;
+        background: var(--faint);
+        color: var(--ink);
+        font-size: 21px;
+        line-height: 1;
+      }
+      .square:hover {
+        background: #364343;
+      }
+      #full {
+        flex: 1;
+        min-height: 130px;
+        cursor: zoom-in;
+      }
+      .bottom {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .bottom .links {
+        margin-left: auto;
+      }
+      .bottom .steps {
+        justify-content: center;
+      }
+      #caption {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      #counter {
+        padding-right: 8px;
+        color: var(--gold);
+        font:
+          13px ui-monospace,
+          monospace;
+      }
+      @media (max-width: 1030px) {
+        main {
+          width: 95%;
+        }
+        .tools {
+          padding-top: 15px;
+        }
+        #filter button {
+          padding: 8px 12px;
+        }
+        #gallery {
+          gap: 12px;
+        }
+        .copy .links {
+          gap: 5px 12px;
+        }
+        .hint {
+          display: none;
+        }
+      }
+      @media (max-width: 840px) {
+        #gallery {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #gallery[data-count='3'] {
+          grid-template-columns: 1fr;
+        }
+        #gallery[data-count='3'] .copy {
+          padding: 16px 21px;
+        }
+        header nav {
+          font-size: 13px;
+          padding-bottom: 0;
+        }
+        .steps {
+          gap: 0;
+        }
+        .steps button {
+          padding: 9px 12px;
+        }
+        .bottom .links {
+          margin: 0;
+        }
+        .row {
+          padding-block: 8px;
+        }
+      }
+      @media (max-width: 640px) {
+        main {
+          width: 92%;
+          padding-top: 19px;
+        }
+        header {
+          padding-bottom: 13px;
+        }
+        .brand {
+          font-size: 11px;
+        }
+        h1 {
+          font-size: 1.8rem;
+        }
+        #gallery {
+          grid-template-columns: 1fr;
+          gap: 18px;
+        }
+        .tools {
+          gap: 9px;
+        }
+        #mode {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+        }
+        #mode button {
+          justify-content: center;
+          padding: 8px 7px;
+        }
+        #filter {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 4px;
+        }
+        #filter button {
+          padding: 8px 2px;
+          font-size: 13px;
+        }
+        .steps {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .steps:has(button:nth-child(10)) {
+          grid-template-columns: repeat(5, 1fr);
+        }
+        .steps button {
+          font-size: 13px;
+          padding: 9px 0;
+        }
+        .copy p {
+          padding-bottom: 12px;
+        }
+        #caption,
+        #counter {
+          display: none;
+        }
+        dialog {
+          width: 100vw;
+          height: 100dvh;
+          border: 0;
+          border-radius: 0;
+        }
+        .row h2 {
+          font-size: 15px;
+          max-width: calc(100% - 126px);
+        }
+        .row .links {
+          gap: 4px;
+        }
+        .square {
+          width: 36px;
+          height: 40px;
+        }
+        .bottom {
+          gap: 8px;
+          padding: 7px 12px;
+        }
+        .bottom .links {
+          gap: 4px 12px;
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 540px) {
+        dialog {
+          height: 100dvh;
+          width: 100vw;
+        }
+        .bottom,
+        .row {
+          padding-block: 4px;
+          gap: 0;
+        }
+        #caption,
+        .bottom .links {
+          display: none;
+        }
+        .steps button {
+          padding-block: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="intro">
+          <svg
+            class="mark"
+            viewBox="0 0 80 90"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.25"
+            aria-hidden="true"
+          >
+            <path d="M40 3 76 24V66L40 87 4 66V24Z M40 10 70 28V62L40 80 10 62V28Z" opacity=".6" />
+            <path
+              d="m13 48 22-12h10L67 48M13 53l22-12h10l22 12M29 45v14h-8v-9m30-5v14h8v-9M15 59h50M25 65h30M34 71h12"
+            />
+            <path d="m40 15 2 10 8 2-8 2-2 5-2-5-8-2 8-2Z" fill="currentColor" stroke="none" />
+          </svg>
+          <div>
+            <div class="brand">最后的守灯人　/　环境设计</div>
+            <h1>裂隙静物图册</h1>
+          </div>
+        </div>
+        <nav aria-label="相关图册">
+          <a href="sites.html">建筑与室内图册 ↗</a
+          ><a href="../../../dev/model-showroom.md">建模工坊说明 ↗</a>
+        </nav>
+      </header>
+      <div class="tools">
+        <nav id="mode" aria-label="对照方式"></nav>
+        <nav id="filter" aria-label="选择静物类别或地域"></nav>
+      </div>
+      <div class="bar">
+        <nav id="stages" class="steps" aria-label="展示内容"></nav>
+        <div class="hint">点击图片放大　 ·　 ← → 切换视图</div>
+      </div>
+      <section id="gallery" aria-label="静物对照"></section>
+      <footer>
+        <span id="summary" aria-live="polite"></span
+        >图册可直接打开。进入建模工坊或地图工坊前，请先启动项目服务。
+      </footer>
+    </main>
+    <dialog aria-labelledby="subject">
+      <div class="row">
+        <h2 id="subject" aria-live="polite"></h2>
+        <div class="links">
+          <span id="counter"></span><button aria-label="上一件" class="square" id="prev">‹</button>
+          <button aria-label="下一件" class="square" id="next">›</button>
+          <button aria-label="关闭大图" class="square" id="close" autofocus>×</button>
+        </div>
+      </div>
+      <a id="full" class="frame" target="_blank" rel="noopener" aria-label="在新窗口查看原图"></a>
+      <div class="bottom">
+        <nav id="details" class="steps" aria-label="查看本件的其他阶段"></nav>
+        <div class="bar" style="margin-bottom: 0">
+          <p id="caption"></p>
+          <div class="links">
+            <a id="original" target="_blank" rel="noopener">打开原图 ↗</a
+            ><a id="studio" target="_blank" rel="noopener">建模工坊 ↗</a
+            ><a id="map" target="_blank" rel="noopener">地图工坊 ↗</a>
+          </div>
+        </div>
+      </div>
+    </dialog>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const app =
+        location.protocol === 'file:'
+          ? 'http://127.0.0.1:3177/'
+          : new URL('../../../../', location.href).href;
+      // Inline catalog snapshot for file:// viewing. IDs, versions and captions
+      // correspond to tools/art/rift-props/catalog.mjs and archive.mjs.
+      const regions = {
+        grove: ['crystal-fibre', '晶化林床', '失声潮林'],
+        kilns: ['cinder-ridge', '余烬脊', '倒灰窑场'],
+        soundings: ['ruptured-film', '破膜盆地', '悬潮船墓'],
+      };
+      const pieces = {
+        crossing: '桥梁',
+        supply: '补给掩体',
+        looseCover: '独立矮掩体',
+        outcrop: '阻挡岩冠',
+        cradle: '翻找点托座',
+        apron: '撤离信标基座',
+      };
+      const catalog = [
+        [
+          'grove',
+          'crossing',
+          '04',
+          '盘根桥',
+          '泵轮仍咬住引水管，根系在对岸掐紧石台。桥面让给运水工，桥下留出横穿的干道。',
+        ],
+        [
+          'grove',
+          'supply',
+          '03',
+          '编根补给筐',
+          '采样工把三只窄口陶罐插进各自的编格，浸水的根条向外鼓起。玩家可以贴着筐身借掩护。',
+        ],
+        [
+          'grove',
+          'looseCover',
+          '02',
+          '夹根闸箱',
+          '引水渠的铜螺杆压住两道木闸，老根仍沿缝撑开一角。方箱两侧的提耳露在低掩体上。',
+        ],
+        [
+          'grove',
+          'outcrop',
+          '01',
+          '攀晶断层',
+          '一条褪色的老根劈开板岩，晶体沿同一条受力缝出露。岩顶的不对称尖梢勾出挡路轮廓。',
+        ],
+        [
+          'grove',
+          'cradle',
+          '01',
+          '截流筛床',
+          '旧渠截住漂来的纤维。水走两头的篦子，翻找物落在中间的搪瓷浅槽里。',
+        ],
+        [
+          'grove',
+          'apron',
+          '01',
+          '双弧水尺',
+          '引潮工绕着闸轮读水位。木扇面外圈嵌着褪色瓷尺，四支折管朝内引水。',
+        ],
+        [
+          'kilns',
+          'crossing',
+          '03',
+          '运炭高架',
+          '卷轮带动装炭车跨过热沟。成排挡灰片迎向上升气流，窑工可以走桥下阴处。',
+        ],
+        [
+          'kilns',
+          'supply',
+          '03',
+          '窑砖炭槽',
+          '一只翻斗接炭，一只翻起倒灰。扇齿停在半程，斗口勾出低矮掩体的两端。',
+        ],
+        [
+          'kilns',
+          'looseCover',
+          '01',
+          '封火风阀',
+          '停窑后用陶锥封死风口，重环紧箍裂开的釉壳。围绕阀体可从四边探身。',
+        ],
+        [
+          'kilns',
+          'outcrop',
+          '01',
+          '倒卷灰页',
+          '炭层被逆风从陡端掀起，迎风面卷成空腔，背风面退成薄页。玩家从断层的走向读出岩壁转角。',
+        ],
+        [
+          'kilns',
+          'cradle',
+          '01',
+          '三耳支烧托',
+          '窑工用三只带釉的支碗托住坯料，停火后碗边裂成薄片，残料积在中心。',
+        ],
+        [
+          'kilns',
+          'apron',
+          '01',
+          '回火地风口',
+          '钟下的六道风口把余热带回窑膛。工人曾沿红白相间的耐火砖跨过铸栅。',
+        ],
+        [
+          'soundings',
+          'crossing',
+          '03',
+          '断舷栈桥',
+          '船工把断舷拖上岸当桥。左岸的斜锚挂在翘起的船首，另一岸鲸肋上还挂着撕开的膜。',
+        ],
+        [
+          'soundings',
+          'supply',
+          '03',
+          '系缆补给架',
+          '缆轴压在架的一头，三枚结网浮囊悬在另一头。架脚沿旧舷板低伏，可供遮挡。',
+        ],
+        [
+          'soundings',
+          'looseCover',
+          '01',
+          '止锚绞盘',
+          '搁浅后，咬爪依然死扣着放锚轮。残船仅留下小块甲板和这座厚实的制动器。',
+        ],
+        [
+          'soundings',
+          'outcrop',
+          '01',
+          '退潮壳浪',
+          '一片船壳钙化在退潮的瞬间。外侧结满藤壶，内侧破膜拉丝，空腔朝向浪退的一边。',
+        ],
+        [
+          'soundings',
+          'cradle',
+          '01',
+          '破网抄斗',
+          '船工用弯木抄起海货，铅坠把破网压在滩上。开口留给蚌壳，网兜的浮子还能看见。',
+        ],
+        [
+          'soundings',
+          'apron',
+          '01',
+          '导缆滑靴',
+          '靠泊时引缆滑进双木轨，在后端绕过导轮。盐蚀了铜包头，缆痕仍指向引航灯。',
+        ],
+      ].map(([world, key, version, name, idea]) => ({ world, key, version, name, idea }));
+      const views = {
+        concept: ['原画', 'concept', 'concept.png'],
+        views: ['三视图', 'views', 'views.png'],
+        size: ['定尺', 'views', 'dimensions.png'],
+        body: ['素模', 'body', 'front.png'],
+        back: ['背面', 'body', 'back.png'],
+        surface: ['材质', 'surface', 'surface.png'],
+        detail: ['近景', 'surface', 'detail.png'],
+        field: ['现场', 'review', 'field.jpg'],
+        top: ['桥上', 'review', 'top.jpg'],
+        under: ['桥下', 'review', 'under.jpg'],
+      };
+      const available = (key) => Object.keys(views).slice(0, key === 'crossing' ? 10 : 8);
+      function links({ world, key, version }, view) {
+        const id = regions[world][0];
+        const [, stage, file] = views[view];
+        return {
+          src:
+            '../../../art/workshop/rift-sites-' +
+            world +
+            '-' +
+            key +
+            '-' +
+            stage +
+            '-v' +
+            (world === 'soundings' && key === 'crossing' && stage !== 'concept' ? '04' : version) +
+            '/' +
+            file,
+          studio:
+            app + 'model-showroom.html?study=workshop&model=rift-sites/' + id + '/' + key + '&stage=' + stage,
+          map: app + 'map-workshop.html?world=' + id + '&grade=low',
+        };
+      }
+      // Shared concept plates stay intact on disk. The preview isolates the
+      // selected panel and the original link opens the complete sheet.
+      function panel({ world, key }) {
+        const row = ['outcrop', 'cradle', 'apron'].indexOf(key);
+        if (row >= 0) {
+          const stops = {
+            grove: [0, 0.337, 0.629, 1],
+            kilns: [0, 0.282, 0.611, 1],
+            soundings: [0, 0.335, 0.68, 1],
+          }[world];
+          return [0, stops[row], 1, stops[row + 1] - stops[row]];
+        }
+        if (world === 'grove') return key === 'supply' ? [0, 0.424, 0.518, 0.576] : null;
+        const y = world === 'kilns' ? 0.43 : 0.464;
+        const x = world === 'kilns' ? 0.542 : 0.522;
+        return key === 'crossing' ? [0, 0, 1, y] : key === 'supply' ? [0, y, x, 1 - y] : [x, y, 1 - x, 1 - y];
+      }
+      const fit = new ResizeObserver((entries) => {
+        for (const { target, contentRect } of entries) {
+          const clip = target.querySelector('.clip');
+          if (!clip) continue;
+          const w = Math.min(contentRect.width, contentRect.height * clip.dataset.ratio);
+          clip.style.width = w + 'px';
+          clip.style.height = w / clip.dataset.ratio + 'px';
+        }
+      });
+      function photo(frame, item, view) {
+        const { src } = links(item, view);
+        const img = new Image();
+        img.alt = item.name + ' · ' + views[view][0];
+        img.decoding = 'async';
+        const status = document.createElement('span');
+        status.className = 'status';
+        status.textContent = '载入中…';
+        fit.unobserve(frame);
+        frame.replaceChildren(status);
+        img.onload = () => {
+          if (!frame.isConnected || status.parentNode !== frame) return;
+          const crop = view === 'concept' && panel(item);
+          if (crop) {
+            const [x, y, w, h] = crop;
+            const clip = document.createElement('div');
+            clip.className = 'clip';
+            clip.dataset.ratio = (img.naturalWidth * w) / (img.naturalHeight * h);
+            img.style.width = 100 / w + '%';
+            img.style.left = (-x * 100) / w + '%';
+            img.style.top = (-y * 100) / h + '%';
+            clip.append(img);
+            status.replaceWith(clip);
+            fit.observe(frame);
+          } else status.replaceWith(img);
+        };
+        img.onerror = () => {
+          status.textContent = '暂未找到这张图';
+        };
+        img.src = src;
+      }
+      const modal = document.querySelector('dialog');
+      const modes = { key: '按件对照', world: '按地域查看' };
+      const worlds = Object.fromEntries(Object.entries(regions).map(([k, v]) => [k, v[1]]));
+      const labels = (key) => Object.fromEntries(available(key).map((v) => [v, views[v][0]]));
+      const selection = { key: 'crossing', world: 'grove' };
+      let mode, stage, items, current, detail;
+      const currentKey = () => (mode === 'key' ? selection.key : null);
+      const glyph = (path) =>
+        '<svg width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" viewBox="0 0 16 16"><path d="' +
+        path +
+        '"/></svg>';
+      const icons = {
+        key: glyph('M1 2h3v12H1z M6.5 2h3v12h-3z M12 2h3v12h-3z'),
+        world: glyph('M8 15s5-6 5-9a5 5 0 0 0-10 0c0 3 5 9 5 9z M10 6a2 2 0 1 0-4 0 2 2 0 1 0 4 0'),
+      };
+      function options(id, values, active, choose) {
+        const node = $(id);
+        const hadFocus = node.contains(document.activeElement);
+        const buttons = Object.entries(values).map(([value, name]) => {
+          const b = document.createElement('button');
+          b.setAttribute('aria-pressed', value === active);
+          if (id === 'mode') b.innerHTML = icons[value];
+          b.append(name);
+          b.onclick = () => {
+            if (value !== active) choose(value);
+          };
+          return b;
+        });
+        node.replaceChildren(...buttons);
+        if (hadFocus) node.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+      }
+      function inspect(index, view) {
+        current = (index + items.length) % items.length;
+        const item = items[current];
+        detail = available(item.key).includes(view) ? view : 'field';
+        const { src, map, studio } = links(item, detail);
+        $('subject').textContent = item.name + ' · ' + views[detail][0];
+        $('counter').textContent = current + 1 + ' / ' + items.length;
+        $('full').href = $('original').href = src;
+        $('studio').href = studio;
+        $('map').href = map;
+        $('caption').textContent =
+          regions[item.world][1] + '　/　' + regions[item.world][2] + '　·　' + pieces[item.key];
+        photo($('full'), item, detail);
+        options('details', labels(item.key), detail, (key) => inspect(current, key));
+        if (!modal.open) modal.showModal();
+      }
+      function card(item, i) {
+        const { world, name, key, idea } = item;
+        const [, place, district] = regions[world];
+        const { map, studio } = links(item, stage);
+        const block = document.createElement('article');
+        block.dataset.world = world;
+        block.innerHTML =
+          '<button class="plate frame"></button><div class="copy">' +
+          '<div class="place">' +
+          place +
+          '<span> /　' +
+          district +
+          '</span></div>' +
+          '<div class="title"><h2>' +
+          name +
+          '</h2><small>' +
+          pieces[key] +
+          '</small></div>' +
+          '<p>' +
+          idea +
+          '</p><div class="links">' +
+          '<a href="' +
+          studio +
+          '" target="_blank" rel="noopener">建模工坊 ↗</a><a href="' +
+          map +
+          '" target="_blank" rel="noopener">地图工坊 ↗</a></div></div>';
+        const button = block.firstChild;
+        button.setAttribute('aria-label', '放大' + name + '的' + views[stage][0]);
+        photo(button, item, stage);
+        const marker = document.createElement('span');
+        marker.className = 'enlarge';
+        marker.innerHTML = glyph('M2 6V2h4 M10 2h4v4 M14 10v4h-4 M6 14H2v-4');
+        button.append(marker);
+        button.onclick = () => inspect(i, stage);
+        return block;
+      }
+      function render() {
+        const filters = mode === 'key' ? pieces : worlds;
+        const group = selection[mode];
+        if (!available(currentKey()).includes(stage)) stage = 'surface';
+        items = catalog.filter((item) => item[mode] === group);
+        options('mode', modes, mode, (value) => {
+          mode = value;
+          render();
+        });
+        options('filter', filters, group, (value) => {
+          selection[mode] = value;
+          render();
+        });
+        options('stages', labels(currentKey()), stage, (view) => {
+          stage = view;
+          render();
+        });
+        const gallery = $('gallery');
+        gallery.querySelectorAll('.frame').forEach((node) => fit.unobserve(node));
+        gallery.dataset.count = items.length;
+        gallery.dataset.wide =
+          currentKey() === 'crossing' && ['concept', 'body', 'back', 'surface'].includes(stage);
+        gallery.replaceChildren(...items.map(card));
+        $('summary').textContent =
+          filters[group] + '　/　' + views[stage][0] + '　·　' + items.length + ' 件';
+        const hash = '#' + group + '/' + stage;
+        if (location.hash !== hash && (hash !== '#crossing/surface' || location.hash))
+          history.replaceState(null, '', hash);
+      }
+      function restore() {
+        const [group, view] = location.hash.slice(1).split('/');
+        mode = Object.hasOwn(regions, group) ? 'world' : 'key';
+        selection[mode] = Object.hasOwn(mode === 'key' ? pieces : regions, group) ? group : 'crossing';
+        stage = view;
+        render();
+      }
+      $('prev').onclick = () => inspect(current - 1, detail);
+      $('next').onclick = () => inspect(current + 1, detail);
+      $('close').onclick = () => modal.close();
+      modal.onclose = () => {
+        fit.unobserve($('full'));
+        $('full').replaceChildren();
+      };
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        if (modal.open && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+          e.preventDefault();
+          inspect(current + (e.key === 'ArrowUp' ? -1 : 1), detail);
+          return;
+        }
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const row = modal.open ? $('details') : (e.target.closest('#filter,#mode') ?? $('stages'));
+        const buttons = [...row.children];
+        const pos = buttons.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+        const i = (pos + buttons.length + (e.key === 'ArrowLeft' ? -1 : 1)) % buttons.length;
+        buttons[i].click();
+      });
+      window.addEventListener('hashchange', () => {
+        if (modal.open) modal.close();
+        restore();
+      });
+      restore();
+    </script>
+  </body>
+</html>
