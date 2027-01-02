@@ -3,7 +3,14 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Plugin } from 'vite';
-import { stages, verdicts, maxBytes, type Revision, type Review } from '../../src/dev/showroom/workflow';
+import {
+  archiveRevision,
+  stages,
+  verdicts,
+  maxBytes,
+  type Revision,
+  type Review,
+} from '../../src/dev/showroom/workflow';
 
 const archive = 'docs/art/workshop';
 const manifest = 'showroom-workshop.json';
@@ -100,6 +107,17 @@ async function append(root: string, form: FormData) {
   const files = form.getAll('file');
   if (!stages.some((s) => s[0] === stage) || !files.length || files.length > 12)
     throw Error('阶段或文件数无效');
+  const source = form.get('basedOn');
+  if (source !== null && typeof source !== 'string') throw Error('依据版本无效');
+  const basedOn = source?.trim();
+  if (basedOn) {
+    // Stage order varies by model. The client offers the preceding step in its workflow.
+    const match = records(root).find((r) => r.id === basedOn);
+    if (!match) throw Error('找不到依据版本');
+    const parent = archiveRevision(match);
+    if (parent.legacy || parent.stage === stage || (parent.model !== model && !parent.alsoFor?.includes(model)))
+      throw Error('该版本不能用作此阶段的制作依据');
+  }
   const assets = await Promise.all(
     files.map(async (file, i) => {
       if (typeof file === 'string') throw Error('缺少文件');
@@ -119,6 +137,7 @@ async function append(root: string, form: FormData) {
       note,
       model,
       stage,
+      ...(basedOn ? { basedOn } : {}),
       title,
       files: assets.map(({ name, file }) => ({ name, file })),
       reviews: [],

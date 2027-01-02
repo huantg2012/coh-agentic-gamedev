@@ -349,3 +349,44 @@ export interface Revision {
   files: { file: string; name: string }[];
   reviews: Review[];
 }
+
+// The editor and the local archive must agree on shared studies and retired turntables.
+export function archiveRevision(r: Revision): Revision {
+  if (
+    r.stage === 'views' &&
+    /^(rift|kilns|soundings)-/.test(r.id) &&
+    /(?:^|\/)(?:Bearer|Choir|Loom|Hound|Moss|Slick|Resin|Cinder|Brume|Veil)(?:\/|$)/.test(r.model)
+  ) {
+    // The old single WEBP was a turntable, not a pre-production drawing.
+    // Preserve its URL, original reviews and position in the file picker.
+    const render = (file: string) => /^(views\.webp|orthographic\.(png|webp))$/.test(file);
+    const onlyRenders = r.files.every((f) => render(f.file));
+    const biped = /^rift-(bearer|choir)-views-02$/.test(r.id);
+    const references = biped
+      ? {
+          alsoFor: ['low', 'severe'].map((grade) => 'fauna/' + r.model + '/' + grade),
+          basedOn: 'rift-bearer-concept-02',
+        }
+      : /^kilns-(stoker|reader)-views-01$/.test(r.id)
+        ? { basedOn: 'kilns-workers-concept-01' }
+        : /^soundings-(diver|cantor)-views-01$/.test(r.id)
+          ? { basedOn: 'soundings-crew-concept-01' }
+          : {};
+    return {
+      ...r,
+      ...references,
+      legacy: onlyRenders || r.legacy,
+      title: onlyRenders ? r.title.replace('三视图', '旧模型转面') : r.title,
+      files: r.files.map((f) => (render(f.file) ? { ...f, name: '旧模型投影 · ' + f.name } : f)),
+    };
+  }
+  if (!/^(grove|rift)-.*-01$/.test(r.id)) return r;
+  // The first archive bundled recoloured model renders with some paintings.
+  // Identify those exports at display time. Never rewrite a reviewed record.
+  const old = { ...r, legacy: true };
+  if (r.stage !== 'concept' || !r.files.some((f) => f.file === 'concept.webp')) return old;
+  old.title = r.files.length === 1 ? '模型分色图 · 技术参考' : '旧设计与模型分色图';
+  old.note = '旧版分色图由模型画面生成，仅用于检查外轮廓。' + r.note.replace('轮廓推演采用分色剪影。', '');
+  old.files = r.files.map((f) => (f.file === 'concept.webp' ? { ...f, name: '模型分色图 · 技术参考' } : f));
+  return old;
+}

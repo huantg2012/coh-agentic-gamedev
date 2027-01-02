@@ -93,9 +93,13 @@ try {
   assert.equal(await page.isVisible('#joints'), false);
   await click('#bones');
   await click('#create');
+  assert.equal(await page.inputValue('#basis'), '');
+  await page.selectOption('#basis', 'keeper-body-01');
+  assert.match(await page.textContent('#basis-note'), /素模高 1.75 米/);
   await page.fill('[name=title]', '临时骨架对照');
   await page.check('#snapshot');
   await save('隔离项目的绑定测试');
+  assert.match(await page.getAttribute('#based-on', 'href'), /revision=keeper-body-01/);
   await page.locator('#art').evaluate((img) => img.decode());
   assert.equal(
     await page.locator('#art').evaluate((img) => {
@@ -111,6 +115,7 @@ try {
   );
   await click('[data-stage=binding]');
   await click('#create');
+  assert.equal(await page.isVisible('#basis'), false); // Only retired gear is present.
   await page.fill('[name=title]', '临时穿戴测试');
   await page.setInputFiles('#files', 'docs/art/workshop/keeper-body-01/keeper-body.glb');
   await save('测试穿戴归档');
@@ -249,6 +254,7 @@ try {
     return a.some((x, i) => i % 4 === 3 && x > 10);
   });
   await click('#review');
+  assert.equal(await page.isVisible('#basis'), false);
   await page.selectOption('#decision', '需修改');
   await save('测试修改意见');
   assert.equal(await page.textContent('#verdict'), '需修改');

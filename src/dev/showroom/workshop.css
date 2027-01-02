@@ -396,6 +396,17 @@
   gap: 8px;
   margin-top: 18px;
 }
+#basis-field {
+  grid-template-columns: minmax(0, 1fr);
+}
+#basis-note {
+  color: var(--sub);
+  white-space: pre-wrap;
+  max-height: 6em;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.6;
+}
 #editor textarea {
   resize: vertical;
   line-height: 1.6;

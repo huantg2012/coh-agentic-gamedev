@@ -112,6 +112,11 @@
       <label
         >版本名称<input name="title" maxlength="80" required placeholder="例如　方案 A · 第二稿"
       /></label>
+      <label id="basis-field" hidden>
+        <span id="basis-label"></span>
+        <select name="basedOn" id="basis" disabled></select>
+        <span id="basis-note" hidden></span>
+      </label>
       <label
         >产出文件<input
           id="files"
