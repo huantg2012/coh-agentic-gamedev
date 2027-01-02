@@ -24,13 +24,17 @@
 
 ### 在裂隙中观察桥面、桥下与屋内
 
-在陈列室搜索「裂隙设施」，可以分别查看三地的桥、可进入建筑和补给掩体。例如[盘根桥](../../model-showroom.html?model=rift-sites/crystal-fibre/crossing)、[回火环窑](../../model-showroom.html?model=rift-sites/cinder-ridge/shelter)和[系缆补给架](../../model-showroom.html?model=rift-sites/ruptured-film/supply)。可在部件列表里单独看桥面、炉心、舱板或载物。转台使用平地上的标准构件，建筑尺寸取自[各自的平面](../../src/generation/world-study/rift-habitats.ts)，桥和补给掩体取自[正式布置规则](../../src/generation/world-study/rift-facilities.ts)。
+在陈列室搜索「裂隙设施」，可以分别查看三地的桥、可进入建筑、补给掩体、独立矮掩体、阻挡岩冠、翻找点托座和撤离信标基座。例如[盘根桥](../../model-showroom.html?model=rift-sites/crystal-fibre/crossing)、[回火环窑](../../model-showroom.html?model=rift-sites/cinder-ridge/shelter)和[系缆补给架](../../model-showroom.html?model=rift-sites/ruptured-film/supply)。可在部件列表里单独看桥面、炉心、舱板或载物。转台使用平地上的标准构件，建筑尺寸取自[各自的平面](../../src/generation/world-study/rift-habitats.ts)，桥和补给掩体取自[正式布置规则](../../src/generation/world-study/rift-facilities.ts)。
+
+[静物对照图册](../qa/artifacts/rift-environment/props.html)可以按种类看三地，也可以按地域看整套。建议先把[三种独立矮掩体的素模](../qa/artifacts/rift-environment/props.html#looseCover/body)并排，再切换到材质和现场。闸箱双耳、风阀陶锥和绞盘缆鼓的形体差异源于用途。船墓栈桥的[侧舷修订](../art/workshop/rift-sites-soundings-crossing-views-v04/prow.png)记录了怎样把与窑场重复的大轮换成挂锚。详见[静物制作记录](../../tools/art/rift-props/README.md)。
+
+地图工坊的「03 静态对象」中，点击「地面物件」下的「近看」会自动切到当前底图的实景，再点一次可切换到下一处。独立矮掩体需要先在平面图上放置。模型与三视图可以直接打开，不要求先放置。现场相机给出所在位置的坐标。天气和地形改变后，可以重新近看。
 
 先从新建筑的「三地对照」进入[九件设施图册](../qa/artifacts/rift-environment/sites.html)，从外形与走法、入口与室内、原画与三视图、拆顶与占地四组对照开始。向下滚动可以比较同一阶段的九件作品。图册可在仓库里离线打开。点击单件可放大，按左右键换阶段，点击大图可看原始尺寸。图册里的「打开地图工坊」会重现拍摄用的地形与天气，正常生成下一张图时仍会重抽天气。
 
 在本机启动页进入「地图工坊 → 03 静态对象」，或打开「06 空间验证 → 路线试算」，在「设施」下拉菜单选中建筑、桥或补给掩体。选中第三套规则的建筑后，「剖视通道」会沿眼高剖开建筑。「沙盘近看 → 屋内剖视」也能切到相同视角。点击「原画」「三视图」「材质」可直达对应阶段。点击「模型评审」会打开建模工坊的「整体验收」。右栏「版本记录」可切换实景、屋内或桥上桥下的视角和三维成品。在「评审记录」点「写评审」可为当前版本留意见。五步已留档只表示文件齐备，制作人决定是否通过。
 
-下表链接到建模工坊的整体验收记录。[三座建筑](../../tools/art/rift-habitats/README.md)的「三视图」展示独立绘制的正、侧、背立面和室内剖面。第二张尺寸图标出开口宽度、地面通道和覆顶区域。[桥与补给掩体](../../tools/art/rift-sites/briefs.md)先展示造型，再展示同尺度正投影和尺寸详图。原有场景原画和旧模型仍可从版本记录查看。选「形体素模」的 3D 文件可旋转查看未上色的构件。选「材质与纹理」可在相同布光下看接缝和磨损。建筑的「整体验收」还提供从入口、转折点和出口观察的预览、第一人称试玩截图与可旋转成品。[制作说明](../../tools/art/rift-sites/README.md)记录了尺寸、分件、导出和发布方法。
+下表链接到建模工坊的整体验收记录。[三座建筑](../../tools/art/rift-habitats/README.md)的「三视图」展示独立绘制的正、侧、背立面和室内剖面。第二张尺寸图标出开口宽度、地面通道和覆顶区域。[其他地物](../../tools/art/rift-props/README.md)的正交图包含俯视图，尺寸详图标有眼高与地图中的安装方向。原有场景原画和旧模型仍可从版本记录查看。选「形体素模」的 3D 文件可旋转查看未上色的构件。选「材质与纹理」可在相同布光下看接缝和磨损。建筑的「整体验收」还提供从入口、转折点和出口观察的预览、第一人称试玩截图与可旋转成品。[制作说明](../../tools/art/rift-sites/README.md)记录了尺寸、分件、导出和发布方法。
 
 | 世界 | 桥 | 室内 | 补给掩体 |
 | --- | --- | --- | --- |
@@ -42,7 +46,7 @@
 
 整关巡览按正式配方生成起伏地形和实际设施。机位菜单中的桥面、桥下和屋内分别从局部落脚高度向上取守灯人眼高。可以在[晶林桥面](../../model-showroom.html?study=grove&grade=low&view=bridge)、[同一座桥下](../../model-showroom.html?study=grove&grade=low&view=underpass)、[回火环窑内](../../model-showroom.html?study=kilns&grade=medium&view=shelter)或[船墓栈桥](../../model-showroom.html?study=soundings&grade=severe&view=bridge)切换分层和机位。「从出生点步行」从正式出生点出发，沿坡上桥，横穿桥下。巡览没有交战和翻找。要编辑、试走和复盘，请从启动页进入[地图工坊](../../map-workshop.html)。
 
-开发验证时，在项目根目录运行 `node --import tsx tools/map-workshop/check-structures.ts --archive --variants --benchmark`。脚本逐面比较归档素模与转台标准件，检查两种朝向、三种门宽与两种屋长，并报告正式样本的静态组装时间、几何缓冲大小和三角面数。组装时间不含整图生成与每帧渲染。运行 `node tools/map-workshop/check-showroom-browser.mjs --catalog` 可在独立浏览器里逐一打开九件设施的工坊记录和陈列室分件。
+开发验证时，在项目根目录运行 `node --import tsx tools/map-workshop/check-structures.ts --archive --variants --benchmark`。脚本逐面比较归档素模与转台标准件，检查两种朝向、三种门宽与两种屋长，并报告正式样本的静态组装时间、几何缓冲大小和三角面数。组装时间不含整图生成与每帧渲染。运行 `node tools/map-workshop/check-showroom-browser.mjs --catalog` 可在独立浏览器里逐一打开二十一件设施的工坊记录和陈列室分件。
 
 ### 在陈列室和工坊切换模型细节
 

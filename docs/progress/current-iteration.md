@@ -2,11 +2,15 @@
 status: ACTIVE
 created-by: director agent
 created-when: 2026-08-20
-last-modified: 2027-01-01
+last-modified: 2027-01-02
 note: DEC-231 主源同化已接入，长期平衡待验。Godot迁移搁置。新出发开放晶化林床、余烬脊和破膜盆地，保留三世界有效旧局；50ms、I14/P49未关闭。
 ---
 
 # 按需游戏迭代（DEC-072）
+
+## 2027-01-02 · 裂隙地物
+
+桥梁、补给掩体、独立矮掩体、阻挡岩冠、翻找点托座和撤离信标基座有了[三地十八件对照图册](../qa/artifacts/rift-environment/props.html)。在「地图工坊 → 03 静态对象」可以近看当前草案中的实物。独立矮掩体供手放，另五类沿用正式地图的落点和交互。桥台边角的模型与通视边界已对齐。详见[实景记录](../qa/rift-environment.md)和[制作经验](../../tools/art/rift-props/README.md)。
 
 ## 2027-01-01 · 裂隙第 16 版与地图工坊
 

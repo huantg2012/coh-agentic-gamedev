@@ -2,9 +2,9 @@
   "version": 2,
   "feature": "COH-F004",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "2fb9675b97d471967836ac0756993120fb5a6e4b",
+  "revision": "5b7a05104e12e49549769cc6dd1b2d23dd6c9f38",
   "reviewed": [
-    "src/systems/crystal/admission.ts"
+    "src/systems/crystal/runtime.ts"
   ],
   "approved": {
     "src/ui/dom/impact-result-panel.ts": {
@@ -26,8 +26,8 @@
       "shape": "32105a9561c161a115bbdf54c0034a13304bc89ce4b979fbb235f4ab319c4d28"
     },
     "src/systems/crystal/runtime.ts": {
-      "sha": "df6b9c2670b64d882e9c2f9c7d253088de99ac46985730f9368d952177d24a06",
-      "shape": "cb10ae205bcf70ec47748d8d1768042d34072ba8bd6f5024173652197ee78be0"
+      "sha": "814ffde01a546c2dd21b1865ee404cd9e1fa214c0821e88b2f4da595becf1336",
+      "shape": "6aebda249585081a70fe23e645285a438251f10138607fcc47d694a1d5279f78"
     },
     "tools/crystal/check-motion.mjs": {
       "sha": "a44a4c576fed7289095f645ba502f8f6782f4b066774f78f4a806512f007f6e8",

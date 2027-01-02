@@ -2,16 +2,14 @@
   "version": 2,
   "feature": "COH-F013",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
+  "revision": "5b7a05104e12e49549769cc6dd1b2d23dd6c9f38",
   "reviewed": [
-    "src/generation/world-study/field-exit-watch.ts",
-    "src/generation/world-study/field-patrols.ts",
-    "src/generation/world-study/field-side-watches.ts"
+    "src/systems/crystal/gear-fibres.ts"
   ],
   "approved": {
     "src/systems/crystal/gear-fibres.ts": {
-      "sha": "2c8a1a7350e730620d1610115b1af8d832c84d327186c55dd014066cd21f0cdf",
-      "shape": "908785d19dd5a9becd37c8b3a345457e62bc06a269ac3f5e78f4d6bd8994591a"
+      "sha": "32f9e72a409497c154909b568c01ec7ef7fc51185e740485f299a1c25015ea5c",
+      "shape": "fe4da72a9a88de41613f87e53fdf16a019273959751d5b57fd17ec86861a82e2"
     },
     "src/generation/world-study/field-patrols.ts": {
       "sha": "746e38a00306b8b5b1e070e3ea12c34707db9707c52445729fbf0acd3aaa581c",

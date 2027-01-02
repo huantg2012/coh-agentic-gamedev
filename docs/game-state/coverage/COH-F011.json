@@ -2,18 +2,9 @@
   "version": 2,
   "feature": "COH-F011",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
+  "revision": "5b7a05104e12e49549769cc6dd1b2d23dd6c9f38",
   "reviewed": [
-    "data/rift-relief.csv",
-    "docs/specs/system-map-generation.md",
-    "src/generated/rift-relief.ts",
-    "src/generation/world-study/compile-rift-surface.ts",
-    "src/generation/world-study/r100-expedition.ts",
-    "src/generation/world-study/r100-patrol-windows.ts",
-    "src/generation/world-study/rift-facilities.ts",
-    "src/generation/world-study/rift-habitat-siting.ts",
-    "src/generation/world-study/rift-habitats.ts",
-    "src/generation/world-study/rift-relief.ts"
+    "docs/specs/system-map-generation.md"
   ],
   "approved": {
     "data/rift-districts.csv": {
@@ -25,7 +16,7 @@
       "shape": "a74d23571a2a105b1e3313fa9d3f117ebc5ee8a969094a4d20f36754d9ef4021"
     },
     "docs/specs/system-map-generation.md": {
-      "sha": "20d8004768a714ff8b6f0c0fdd8a0f671bdde6c06ab72aece2b69a98e2384d6a",
+      "sha": "74adf5caf3794f7d0cb6129122864541bcd17def88c4a631c868ad5ab50d2253",
       "shape": null
     },
     "src/generated/rift-districts.ts": {

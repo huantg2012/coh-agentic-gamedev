@@ -2,45 +2,37 @@
   "version": 2,
   "feature": "COH-F012",
   "start": "933342b2e81b9fb1a26707719be3c171a1414296",
-  "revision": "2be6fd7f944f4f64f19ae3c5bafb8a6e5d0c36a0",
+  "revision": "5b7a05104e12e49549769cc6dd1b2d23dd6c9f38",
   "reviewed": [
-    "src/generation/world-study/rift-canopy.ts",
-    "src/generation/world-study/rift-surface.ts",
     "src/systems/basin/basin.ts",
-    "src/systems/basin/beach.ts",
+    "src/systems/basin/landmarks.ts",
+    "src/systems/cinder/landmarks.ts",
     "src/systems/cinder/ridge.ts",
     "src/systems/crystal/forest.ts",
-    "src/systems/crystal/habitat-ground.ts",
-    "src/systems/crystal/site-wear.ts",
+    "src/systems/crystal/rift-structures.ts",
+    "src/systems/crystal/sites/coating.ts",
     "src/systems/crystal/sites/design.ts",
-    "src/systems/crystal/sites/fit.ts",
+    "src/systems/crystal/sites/field/bench.ts",
+    "src/systems/crystal/sites/field/grove.ts",
+    "src/systems/crystal/sites/field/kilns.ts",
+    "src/systems/crystal/sites/field/soundings.ts",
+    "src/systems/crystal/sites/grove/abutments.ts",
+    "src/systems/crystal/sites/grove/bridge.ts",
+    "src/systems/crystal/sites/grove/gate.ts",
     "src/systems/crystal/sites/grove/index.ts",
-    "src/systems/crystal/sites/habitat-tools.ts",
-    "src/systems/crystal/sites/habitats/grove.ts",
-    "src/systems/crystal/sites/habitats/grove/channel.ts",
-    "src/systems/crystal/sites/habitats/grove/crown.ts",
-    "src/systems/crystal/sites/habitats/grove/sluice.ts",
-    "src/systems/crystal/sites/habitats/grove/vault.ts",
-    "src/systems/crystal/sites/habitats/kilns.ts",
-    "src/systems/crystal/sites/habitats/kilns/floor.ts",
-    "src/systems/crystal/sites/habitats/kilns/forge.ts",
-    "src/systems/crystal/sites/habitats/kilns/hearth.ts",
-    "src/systems/crystal/sites/habitats/kilns/hoops.ts",
-    "src/systems/crystal/sites/habitats/kilns/vault.ts",
-    "src/systems/crystal/sites/habitats/kilns/wall.ts",
-    "src/systems/crystal/sites/habitats/kilns/work.ts",
-    "src/systems/crystal/sites/habitats/soundings.ts",
-    "src/systems/crystal/sites/habitats/soundings/awning.ts",
-    "src/systems/crystal/sites/habitats/soundings/hold.ts",
-    "src/systems/crystal/sites/habitats/soundings/hull.ts",
-    "src/systems/crystal/sites/habitats/soundings/reefs.ts",
-    "src/systems/crystal/sites/habitats/soundings/ribs.ts",
-    "src/systems/crystal/sites/habitats/soundings/yard.ts",
+    "src/systems/crystal/sites/grove/supply.ts",
     "src/systems/crystal/sites/install.ts",
+    "src/systems/crystal/sites/kilns/bridge.ts",
+    "src/systems/crystal/sites/kilns/damper.ts",
+    "src/systems/crystal/sites/kilns/foundry.ts",
     "src/systems/crystal/sites/kilns/index.ts",
+    "src/systems/crystal/sites/kilns/trough.ts",
     "src/systems/crystal/sites/model.ts",
-    "src/systems/crystal/sites/placement.ts",
-    "src/systems/crystal/sites/soundings/index.ts"
+    "src/systems/crystal/sites/soundings/bridge.ts",
+    "src/systems/crystal/sites/soundings/cover.ts",
+    "src/systems/crystal/sites/soundings/index.ts",
+    "src/systems/crystal/sites/soundings/supply.ts",
+    "src/systems/crystal/terrain-drape.ts"
   ],
   "approved": {
     "src/generation/world-study/rift-surface.ts": {
@@ -48,8 +40,8 @@
       "shape": "294c2731d78d8b4f1d5a306b147bf1263c5b2cc74e71094decc34a6eb399e558"
     },
     "src/systems/basin/basin.ts": {
-      "sha": "208b445222966e361470ace42c9c61d8092310b2c9e01949cd4059914b15ea99",
-      "shape": "76d8d683cfcf4687e3f042e5f5b80491cb55106bc2f9c659c97174d712f71175"
+      "sha": "28704b853002c10ef0fcece62daca7f3e29098abd87e00d786cce6341dc54172",
+      "shape": "2007c71095d331284c2cd7882c04d79456276fef21612fc273cd844ce6b077ba"
     },
     "src/systems/basin/beach.ts": {
       "sha": "de9511c0a4c8121898090054065ee695f5186729defdf8d8c3b78dbce8943667",
@@ -60,8 +52,8 @@
       "shape": "d24bbca0115d3b74f1be9bcc3ee5a8a8577768e98c93938f8f976a148f5dd94c"
     },
     "src/systems/basin/landmarks.ts": {
-      "sha": "e941c817cd98a4f856a33e246e73dc9f1970b5e00f65f8d2fa15fcfa1ecffd8a",
-      "shape": "e1da2fc7e81d79769af331ddafbc0e44d09ef2647e00c5a386b29269ccf51cf2"
+      "sha": "418ca60e714b922601c1c76e0cbb6f7e9b352c3b58e06e2638dd81942123d3d0",
+      "shape": "20ff39bda9b45cff50d8d15fc735a159d078fecd14826467953ba7c9d816a19e"
     },
     "src/systems/basin/moorings.ts": {
       "sha": "450636c9454ea76edb14a3480e6a016adafea90b6129bdc9f1d63accaf6084a1",
@@ -76,12 +68,12 @@
       "shape": "913bb4d086fbbb0ff84fe44262f6ed3c43cb8e0e6342b7586a17e7950cdfe2f2"
     },
     "src/systems/cinder/landmarks.ts": {
-      "sha": "c8dca68233c719207bcd4300768fddf4623ecef4ac43615dd06f15489ed2b897",
-      "shape": "259b1c0f61f5ad412a0f69a671b5a6823422e25e577761e0a781e8e40924854b"
+      "sha": "d6d74e86b1fe89786969d8c3ffbc939a50bbec12d714c1fc74eddc6d25a6589b",
+      "shape": "532df4bfd83717d974ca2f1299f2b4b1a7ccfce01db0e2bfdb553fe086f2efeb"
     },
     "src/systems/cinder/ridge.ts": {
-      "sha": "6889a69c246d56a76b2b678ed50c95e33c317004be419584ad86c9ced44d4ee7",
-      "shape": "6f5c6bd0c29e0fb39ec60ec087d46801beb33487f0a6dce243316a514413adc7"
+      "sha": "4938924fe463fbb992f8feaaaf224915893fabbe43894f5117628fed04d0cfc6",
+      "shape": "b787a4538d106c5332a83c09dd14095c709e33ab83b86079bdc7cd95ad8841b1"
     },
     "src/systems/cinder/updraft.ts": {
       "sha": "63838fb8f93428de9e775729ecf07e9a02147ea8bc7727b1bfb97b0b2be7ac4c",
@@ -96,16 +88,16 @@
       "shape": "e74d58b2e0756123de3d6a93b0a1dceb753b186941c84ef44a019703e221f485"
     },
     "src/systems/crystal/forest.ts": {
-      "sha": "55a4db3c40997d19f80aa959505010b4d03dc81fa10e0071352c98801bf1d294",
-      "shape": "483b73738ddd325c9de257eb427e32d4c1f48323d4aaaa3ce9d51c5fd95cbbc7"
+      "sha": "6fc4beec415b3f947ee4938438d5293d9e411706b46e2489c948029b11baf73d",
+      "shape": "8cfd3025dedefa02e9fa27712354db097a19aa05e99ba2f20845e94019119974"
     },
     "src/systems/crystal/rift-structures.ts": {
-      "sha": "8de7a389def457a300f5e32cd2d510cc8c34214e70cf23ff73c0e708b7b02e05",
-      "shape": "2e27c556cd23034195dc2b25cc608d4d90c2dd054d9f52707258aa5d0cbba8f5"
+      "sha": "e73f0f116f16046cd467e2aad6487f6039835e046bc29d23397b65f60686b82f",
+      "shape": "8363cde93aac48acf804c49f692c211c971eb371ea60e8b56abba4ac386f85a0"
     },
     "src/systems/crystal/terrain-drape.ts": {
-      "sha": "f534d550d34cff2344893a929ffdef5f1d9ee42b806ed8651657c4bb99b0511c",
-      "shape": "d283c28851698905e2a274284cfaf7f88166f28570283bed19f2481314bcb501"
+      "sha": "fcb9c443312b23db3dec4430ff4bf64aa19bfce52e788f25835ada89a9eced02",
+      "shape": "989ec63e2b9f49c375d5f46ea95e7c4ab8987cfce3dc7f6315972ab5ae06f594"
     },
     "src/systems/r100-world/search-site-bake.ts": {
       "sha": "cb5fbde8b835d8d3f977cfefbc0d6aa13a20f2ed43dfeb58c657fc43778da418",
@@ -152,20 +144,20 @@
       "shape": "488c16a39cd733ebe0a59b3127fe4b4a6dbdaea0f266ae4e4a77b105923468cd"
     },
     "src/systems/crystal/sites/coating.ts": {
-      "sha": "33730d43254886ea77af8d871468c8e86736f661ddf544c9bbb0a5762258f781",
-      "shape": "1143c0a73cc9707a61b439d3cf4fedb7d3c83d83f1f640384aa1fbbe3685ead9"
+      "sha": "718b3f0e12bc5f973bac29fc5bd568308274233e1436eb7fc9fc14dd07dcf94c",
+      "shape": "f1a05721ce8b680025748ba4ce4e8871620ece6d5208be9c80f7faaf322ff92e"
     },
     "src/systems/crystal/sites/design.ts": {
-      "sha": "0ac60472996027c2c0dba26fa6ca776ec534e9ccb63c14c7a40288725538d815",
-      "shape": "0ae4d0787905847a6bb17fb3c81a4238f1fab481af39410c9dcb61a19a2aa5df"
+      "sha": "ade54093e7a226122526194ddbb1695808cd09a3ec21fe403e0fbd65925c4a54",
+      "shape": "14b943b298023a048c999d22e7202aa5e0536fb93983e11c0fdcda9c67ee8c91"
     },
     "src/systems/crystal/sites/fit.ts": {
       "sha": "9f35d9609cc18514ba12218195498c8d4a59a93d64db0905a6591c13fae83f9e",
       "shape": "2df211f9b7898a16008df8140358f1a2312fad26cb462cbfa201c544178931aa"
     },
     "src/systems/crystal/sites/grove/bridge.ts": {
-      "sha": "f0ab3009c1f75e6990bb12797c20f2dcaee52a34ac1b59d5fab8a23db3b8671e",
-      "shape": "eeff111fccf48d4b37721d0c59b5bba217eedcce29db0dd6e7a8b9b14ffd394c"
+      "sha": "b700063586111b1ee2cc9583440f96d65a05716a18ca48c25a11f64dd786cf96",
+      "shape": "d81bf0ccf448291f0c4ffb4266927b59dbe258eab969b12a76c5ba8290bf98ad"
     },
     "src/systems/crystal/sites/grove/canopy.ts": {
       "sha": "8565cb9a3058b896e2e389ed11602514877c3f1a775991f7adee15f415f1fcf0",
@@ -176,12 +168,12 @@
       "shape": "a5a8124127a9fcb7e4ed610c813280a72220e80b212af92ad84e2b70253ea05d"
     },
     "src/systems/crystal/sites/grove/index.ts": {
-      "sha": "616dfd1e929f31b4fbfb8fa87fe72794c3e03b17065ee97c54978685ec016e9a",
-      "shape": "2cccc920d859582f2b399217e41a00985b5b38903665685cbb9d41f8e962b83c"
+      "sha": "e80c65ea3f84271bf076f1f38ee79f4144a24b0adcd64257baf0e0cf44237b51",
+      "shape": "46a8f73e23f87ae0654258f8bdd1bce59555440c8d151cfd663fe476dae7388f"
     },
     "src/systems/crystal/sites/grove/supply.ts": {
-      "sha": "f4cead2592f3e38d0569d1be085b4ab7e6e38c6e2457560bb78fafe7a28e34a5",
-      "shape": "68a07e3adba5f8023164637b41d116566a0edea4574ce896ad3f54aed233c7f6"
+      "sha": "3d201ae176e6760707ed81cc3a6ef7e56199e677178075765222146c06ac4c93",
+      "shape": "e43039c81ca6164cbfefcd8b96daf6ff984d6c87c344ca55ab312ea35cdf887f"
     },
     "src/systems/crystal/sites/grove/walls.ts": {
       "sha": "9bf4ab2f1b95954559d4c8d79951332f3e0bbdb52cc1f735449ed0dd1e9e6256",
@@ -192,12 +184,12 @@
       "shape": "ea08a6beca73976bfe7d0f5d5509b9b49d6fe928dd2370049626199cdbd7f647"
     },
     "src/systems/crystal/sites/install.ts": {
-      "sha": "f879a2d3985b72e868d0598ff6e7f36ff757e13e1fce53dcd6a429d1c0ac7c51",
-      "shape": "bb28c52c581e7176e7fe7fd46cfc609aea6e1f70a71efbd6c9555e2f8ea6e5c3"
+      "sha": "2c3f3c78820a759cf67b15be4cd68b1651b580e88f75b8c55a3c631e393d8459",
+      "shape": "3804b9e5f9fbee0cfbd6c08c6c1472f279ad056272f63bbd1baa47fe4409e4f7"
     },
     "src/systems/crystal/sites/kilns/bridge.ts": {
-      "sha": "50e8e2661703dcba806018cf1434d24193fcbe09acbcc9d807348c2ef0fe5907",
-      "shape": "a55faa79b3d630b18b4e4398258a456d5163826c2de9edf558d52e6503be8c0b"
+      "sha": "ded7babac068c2bcb0e814ec643f5ce071bbf40a222e825ddf91388ebb5b554f",
+      "shape": "0229273e5317a120311e9284d2b04e18ca4e2eaba4d5ed3c7d84444c4ecd6bb6"
     },
     "src/systems/crystal/sites/kilns/deck.ts": {
       "sha": "30f213b4cdb10fd809bfd9431d4795b7c7ad38770442c1f55ac27d26ddceaf65",
@@ -208,8 +200,8 @@
       "shape": "06ea3d661d7f5a3dc55d617f5775f4a7369cab625d5eac5295f336c8561b9100"
     },
     "src/systems/crystal/sites/kilns/index.ts": {
-      "sha": "9fcec76c33046163e3e4bd1a5b0a4a62b355109eedaf636ea2c930e6bd9aa196",
-      "shape": "0af83c946dd96628fff59b1c14ae0ecddf7f00b50f4ebf6be7740da5f997ee1d"
+      "sha": "0ff6bd7f962d495926bb79d4cf8a4faf943741428c09470c341a06e615699c73",
+      "shape": "605b722ce012f1d599a4a4f2dd0774344f3359866946c1afdaf6e5e836e3a328"
     },
     "src/systems/crystal/sites/kilns/ironwork.ts": {
       "sha": "035aaf450cac606dfd313efa1de5478a925b97d1ddde305c10c759be15944883",
@@ -220,12 +212,12 @@
       "shape": "356ef2e5fc67dc802749c80b7eed69a85088a9d62e67509503e61fd49881ddd8"
     },
     "src/systems/crystal/sites/kilns/trough.ts": {
-      "sha": "e9da571b47ddaedca3917fedfd0cc38254cea3bd5819d065269e025c56c5a23d",
-      "shape": "537b760db266ec90f98173c512d4365ad1694a964308fd2691b10979f9b3e2a7"
+      "sha": "b8b296f3ca1f4c6f6f4ec0adeedf2fd547d8fd0411b98ae1f1dccd0ee5d99cf2",
+      "shape": "0ad1c75bbb30a28bea35a527708ac7d1ea98be8057124604d793ae25ac41ee89"
     },
     "src/systems/crystal/sites/model.ts": {
-      "sha": "d7dee28a522eee4277ba8ae1ba220f9b1beb7a9e1b12e30fae0b52c9a12d3aed",
-      "shape": "023cd6d0b0ecafeeb493444cfc112dfbf1efb105dc6d026d04f594213e08dc78"
+      "sha": "27ac9db8b242a7b4fbb5aebb86883d20fa36de682a30d0b716fe86d14bb24604",
+      "shape": "a8e98457e2a026cc3020e9a8c91a9c5abe5b1333bffad087abee282243d7ad8a"
     },
     "src/systems/crystal/sites/placement.ts": {
       "sha": "e6f056b7d16ba450cf0f55875009de5f1093ae670f96badf2a78a6e92894b8cb",
@@ -240,16 +232,16 @@
       "shape": "2a0d66fe7bf936ae71ac2d7499a2b8c0a24c4425e2f80e841c92f2d29e4e1c3f"
     },
     "src/systems/crystal/sites/soundings/bridge.ts": {
-      "sha": "16a19722f927c6e2e3c2b588b5195fbc9514e22540589ef0be15ebbb95601c55",
-      "shape": "0ce8f9e7c84b37ef854a113c268b0ffaa352f80e2f5987282f638f419f185769"
+      "sha": "03364bb894de8121c6a4098aea70771c79a28df4d88a56030b1c13a28e3a27dc",
+      "shape": "480679fd70c503ee815f70342f14e226e225007320edfb4d1c9a7c243be336ae"
     },
     "src/systems/crystal/sites/soundings/calcification.ts": {
       "sha": "43a849d5553ff205825ac5d28dab808ad1a4d758e15723065d20d8ee99af18f6",
       "shape": "64b462d55db869989e2c503836e1dc58f3b002c4b6e72bb93431edd42bc946df"
     },
     "src/systems/crystal/sites/soundings/index.ts": {
-      "sha": "c22375886e4f3b5faea4a4b999c8f503f5406949ae19cbd50cba62d737701b3c",
-      "shape": "73de969bb25e2e6ea14ee18d77d343892f3347976167686be80f91a8027e2545"
+      "sha": "4e2fa9b6492dae845d575f0596b46da6a4fddd47342722b07edab5d5e657abf5",
+      "shape": "a8aaa17dd8bf685722e983c389a982d1214bb8f03378c391a32b376facd9efbe"
     },
     "src/systems/crystal/sites/soundings/roof.ts": {
       "sha": "f8ea8f2ee4105298dd4c2d393e90f7206357e6600a6866cfb0d6f3390c0e9e8c",
@@ -264,8 +256,8 @@
       "shape": "21bdd9e02da16be8dced3ca1a8dab8c111f23283f38438b503d52336e6157e6a"
     },
     "src/systems/crystal/sites/soundings/supply.ts": {
-      "sha": "06ef2b06a2480080413a81fa6f6d408dbdb8185c927d91ef15326d918fbe4d3c",
-      "shape": "2d52bb81657268199c763d4113d78b2b7bd085355b817e6315bf2530c54a47bc"
+      "sha": "624cdf22674753cf450e101cbac24f1bd8c37a74d05dd700e49f058e57a9758e",
+      "shape": "520e8c416794bb0c98774bba53aa387536f009e406d6e41302a9eef918a80e8e"
     },
     "src/systems/crystal/sites/stock.ts": {
       "sha": "bfe4fd68d961f93450bef29c0d36d699e6504961590d462cfda4de739689c036",
@@ -358,6 +350,42 @@
     "src/systems/crystal/sites/habitats/soundings/yard.ts": {
       "sha": "af9932eef1efdd15e04656aa9e82c03b113cd8ee3d70a00884f3d57933be060f",
       "shape": "e01497e73f3bf1db15051224d1f9e33797745770beab1f1bec656a54b52d86dd"
+    },
+    "src/systems/crystal/sites/field/bench.ts": {
+      "sha": "c7aeed043bad167dfdee740ea170c0f30187b7b76dd9ae77bac47e0a0748ee35",
+      "shape": "e8b258e99d67ac77b7d3dd2b0c5cf38ae85cf73bde6abd30e22f56a141ae9346"
+    },
+    "src/systems/crystal/sites/field/grove.ts": {
+      "sha": "c334ba2e2053a5ba8869928a0bcf74a62154dd034cf81ccd76ac8face2d8b455",
+      "shape": "5ed43ee2200f55c43e923d4276d517bd7de639a9bb37c7f2ac96f7e5b035c727"
+    },
+    "src/systems/crystal/sites/field/kilns.ts": {
+      "sha": "52cb8a7ddfcff860c698b529e307c28ed2a82d99eb981bbe637a01b4966306e7",
+      "shape": "167a8f7efa60a4f3b091b8a5c6f29638ad283e120da99ef275dad177e28827ad"
+    },
+    "src/systems/crystal/sites/field/soundings.ts": {
+      "sha": "5e2a657cf5f54e73af5b2b666d701fd259456765691e920c9dd839a49e2f65c7",
+      "shape": "45efd435ea1b9586e4ec062e1ac997cae54986bbdebb90fbfd9eb23c7434d0c6"
+    },
+    "src/systems/crystal/sites/grove/abutments.ts": {
+      "sha": "6cbe43b68cf25af8f04cf3dd8eb558448e86f9adc79fa072a269275131d9a946",
+      "shape": "ad2cd92cbc410abd460520c7c4f046e9effaebfe268fe9648960e93e4ff7c3fd"
+    },
+    "src/systems/crystal/sites/grove/gate.ts": {
+      "sha": "1853ca4e7e06adfce68902b7cee83b542239f55969b115810e28682493db0ddd",
+      "shape": "3349da9a85fbac8ed3b698dfa92671cbc186988ea0192d13838571dacfbde77d"
+    },
+    "src/systems/crystal/sites/kilns/damper.ts": {
+      "sha": "564a511274f1eabcb26930490580d8f1262a501a7ea803b60ceb82f5bb81cc38",
+      "shape": "4fac3cfab13809bd018eb1f2c77eb3f1940d81b6445053e3eaf438ab9b3058c7"
+    },
+    "src/systems/crystal/sites/kilns/foundry.ts": {
+      "sha": "b6a8ef2a14a11658931b882dc44263cc786dd0c6da730bb1b27f708fd547bb4b",
+      "shape": "c912a5bbe72d83f1a032a811b015c459021ae4ebe1f86442c9de3406c688bba2"
+    },
+    "src/systems/crystal/sites/soundings/cover.ts": {
+      "sha": "b8646ca1b65a92ebea0ea7abee2248c4e0e21843b2a0429fe868c902b9b4ec0f",
+      "shape": "b399fe734cb0bc42a1faed59afff8d250b4b7d8836228c83fe4aac51cf05fbdd"
     }
   }
 }

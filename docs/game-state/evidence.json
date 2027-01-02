@@ -17815,5 +17815,46 @@
         "note": "三地案例与制作说明。"
       }
     ]
+  },
+  {
+    "id": "COH-E-RIFT-PROPS",
+    "kind": "runtime",
+    "result": "pass",
+    "date": "2027-01-02",
+    "revision": "5b7a05104e12e49549769cc6dd1b2d23dd6c9f38",
+    "scope": "地图工坊加载三地低污染实景，近看岩冠、翻找托座、撤离基座和临时手放矮掩体。逐一查看桥和补给掩体，切换桥面与桥下。建模工坊可检索、查看分件和打开五个阶段的档案。新旧共二十一件设施的标准件与素模逐面一致，桥台视线检查通过。",
+    "limitations": "现场样本使用三张固定底图和天气。没有覆盖全量地形、长期运行或完整战斗流程。制作人评审另外记录。",
+    "sources": [
+      {
+        "path": "docs/qa/rift-environment.md",
+        "role": "doc",
+        "note": "记录地标贴坡和岩冠遮挡的复查结果。"
+      },
+      {
+        "path": "docs/qa/artifacts/rift-environment/props.html",
+        "role": "doc",
+        "note": "按用途与地域对照十八件地物的图纸、素模、近景与现场。"
+      },
+      {
+        "path": "tools/art/rift-sites/scenes.mjs",
+        "role": "test",
+        "note": "通过编辑器加载正式底图，拍摄各地实景和手放掩体。"
+      },
+      {
+        "path": "tools/map-workshop/check-structures.ts",
+        "role": "test",
+        "note": "对照工坊归档和游戏构件。"
+      },
+      {
+        "path": "tools/map-workshop/check-bridge-sight.ts",
+        "role": "test",
+        "note": "比较桥台边界通视与实物网格。"
+      },
+      {
+        "path": "tools/map-workshop/check-showroom-browser.mjs",
+        "role": "test",
+        "note": "查看归档和三维成品。"
+      }
+    ]
   }
 ]
