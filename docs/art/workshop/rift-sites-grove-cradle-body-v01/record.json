@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/cradle",
+  "stage": "body",
+  "basedOn": "rift-sites-grove-cradle-views-v01",
+  "title": "截流筛床 · 无色分件",
+  "note": "两翼开槽，前唇崩釉，背侧水管下沉。保留中间的翻找空间。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:31.939Z"
+}

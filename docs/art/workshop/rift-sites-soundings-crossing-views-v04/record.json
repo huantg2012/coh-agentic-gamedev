@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/crossing",
+  "stage": "views",
+  "basedOn": "rift-sites-soundings-crossing-concept-v03",
+  "title": "断舷栈桥 · 正交设计与定尺",
+  "note": "前舷悬锚、后舷三孔，破帆向跨中展开，保留桥下净空。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    },
+    {
+      "file": "prow.png",
+      "name": "侧舷修订 · 锚、链和舷窗"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:58:00.261Z"
+}

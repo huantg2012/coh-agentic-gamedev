@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/cradle",
+  "stage": "body",
+  "basedOn": "rift-sites-kilns-cradle-views-v01",
+  "title": "三耳支烧托 · 无色分件",
+  "note": "三臂偏向碗足，碗内挂白釉，外壁烧红。中孔直径 12。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:31.997Z"
+}

@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/cradle",
+  "stage": "body",
+  "basedOn": "rift-sites-soundings-cradle-views-v01",
+  "title": "破网抄斗 · 无色分件",
+  "note": "菱网从后梁下垂，两端断木朝前，软木浮子和坠石分开。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:32.038Z"
+}

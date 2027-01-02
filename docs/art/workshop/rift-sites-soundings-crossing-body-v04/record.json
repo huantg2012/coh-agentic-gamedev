@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/crossing",
+  "stage": "body",
+  "basedOn": "rift-sites-soundings-crossing-views-v04",
+  "title": "断舷栈桥 · 无色分件",
+  "note": "前舷悬锚、后舷三孔，破帆向跨中展开，保留桥下净空。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:32.011Z"
+}

@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/looseCover",
+  "stage": "body",
+  "basedOn": "rift-sites-soundings-looseCover-views-v01",
+  "title": "止锚绞盘 · 无色分件",
+  "note": "锚爪抵住棘轮，四面均可绕行。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:32.029Z"
+}

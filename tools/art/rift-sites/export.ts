@@ -6,7 +6,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { carve, type Fit, type Cast } from '../../../src/systems/crystal/sites/model';
 import { memberLabels, type Member } from '../../../src/systems/crystal/sites/habitat-tools';
-import { stocks, type SiteDesign } from '../../../src/systems/crystal/sites/design';
+import {
+  stocks,
+  partLabels,
+  type FieldPart,
+  type SiteDesign,
+} from '../../../src/systems/crystal/sites/design';
 import { colour, surfaces } from '../../../src/systems/crystal/sites/stock';
 
 export const sites = {
@@ -26,7 +31,7 @@ const labels = {
   load: '载物与绑缚',
 };
 type Shape = keyof typeof sites;
-type ObjectName = 'supply' | 'crossing' | 'shelter';
+type ObjectName = FieldPart | 'looseCover' | 'supply' | 'crossing' | 'shelter';
 
 class Glb {
   chunks: Buffer[] = [];
@@ -187,9 +192,22 @@ async function save(world: Shape, key: ObjectName, folder: string) {
     .default;
   const useHabitat = key === 'shelter' && !process.env.SITE_LEGACY;
   const staging = useHabitat && process.env.SITE_STUDIO;
-  const studio = staging
-    ? { ...design, habitat: (await import(resolve(staging, world + '.ts'))).default }
-    : design;
+  const work = key !== 'shelter' && process.env.PROP_STUDIO;
+  const studio = work
+    ? {
+        ...design,
+        ...(await import(
+          resolve(
+            work,
+            key === 'cradle' || key === 'outcrop' || key === 'apron'
+              ? 'field/' + world + '.ts'
+              : world + '/index.ts',
+          )
+        )),
+      }
+    : staging
+      ? { ...design, habitat: (await import(resolve(staging, world + '.ts'))).default }
+      : design;
   const now = performance.now();
   const parts = carve(studio, useHabitat ? 'habitat' : key === 'shelter' ? sites[world] : key);
   const ms = Math.round(performance.now() - now);
@@ -209,7 +227,9 @@ async function save(world: Shape, key: ObjectName, folder: string) {
       ? memberLabels[world === 'kilns' ? 'ridge' : world === 'grove' ? 'grove' : 'inlet'][
           part.section as Member
         ]
-      : labels[part.section as keyof typeof labels];
+      : key === 'shelter' || key === 'crossing' || key === 'supply'
+        ? labels[part.section as keyof typeof labels]
+        : partLabels[key][part.section === 'supply' ? 0 : 1];
     const mesh = doc.meshes.push({ name, primitives: study(glb, part, world) }) - 1;
     doc.scenes[0]!.nodes.push(doc.nodes.push({ mesh, name, translation: [-192, 0, -128] }) - 1);
   }
@@ -222,6 +242,6 @@ if (!dest) throw Error('Pass an output directory, then optionally the region and
 await mkdir(dest, { recursive: true });
 for (const region of Object.keys(sites) as Shape[]) {
   if (selected && selected !== region) continue;
-  for (const key of ['shelter', 'crossing', 'supply'] as const)
+  for (const key of ['shelter', 'crossing', 'supply', 'looseCover', 'outcrop', 'cradle', 'apron'] as const)
     if (!object || object === key) await save(region, key, dest);
 }

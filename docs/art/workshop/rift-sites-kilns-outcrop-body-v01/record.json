@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/outcrop",
+  "stage": "body",
+  "basedOn": "rift-sites-kilns-outcrop-views-v01",
+  "title": "倒卷灰页 · 无色分件",
+  "note": "左侧厚唇向右倒卷，后侧焦黑的压层伏低。灰页上下留缝。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:31.992Z"
+}

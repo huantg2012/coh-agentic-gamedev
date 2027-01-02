@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "body",
+  "basedOn": "rift-sites-grove-crossing-views-v04",
+  "title": "盘根桥 · 无色分件",
+  "note": "看前岸铜轮、后侧双管和对岸的根楔。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:31.911Z"
+}

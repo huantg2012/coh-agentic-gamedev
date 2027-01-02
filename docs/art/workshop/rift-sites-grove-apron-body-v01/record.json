@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/apron",
+  "stage": "body",
+  "basedOn": "rift-sites-grove-apron-views-v01",
+  "title": "双弧水尺 · 无色分件",
+  "note": "前后断开，两弧相对。内径 28，水尺朝外，管口让开信标。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:31.946Z"
+}

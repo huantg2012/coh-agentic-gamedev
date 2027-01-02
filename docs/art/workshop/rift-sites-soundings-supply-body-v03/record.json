@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/supply",
+  "stage": "body",
+  "basedOn": "rift-sites-soundings-supply-views-v03",
+  "title": "系缆补给架 · 无色分件",
+  "note": "索网与放线轴分别系牢，浮囊收入板边。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:32.024Z"
+}

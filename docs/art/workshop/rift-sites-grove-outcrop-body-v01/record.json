@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/outcrop",
+  "stage": "body",
+  "basedOn": "rift-sites-grove-outcrop-views-v01",
+  "title": "攀晶断层 · 无色分件",
+  "note": "短粗主根从左下翻过岩面，背根绕到右下。翠晶只在上层断口露一线。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:31.933Z"
+}

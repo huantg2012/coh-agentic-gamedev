@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/looseCover",
+  "stage": "body",
+  "basedOn": "rift-sites-kilns-looseCover-views-v01",
+  "title": "封火风阀 · 无色分件",
+  "note": "阀足压在方砖上，封环沿锥面收口。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:31.981Z"
+}

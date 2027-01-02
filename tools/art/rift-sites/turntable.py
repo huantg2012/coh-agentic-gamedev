@@ -9,6 +9,8 @@ import bpy
 
 args = sys.argv[sys.argv.index('--') + 1:]
 draft = '--draft' in args
+if '--props' in args:
+    args.remove('--props')
 if draft:
     args.remove('--draft')
 
@@ -33,7 +35,7 @@ for glb in args:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
-    sc.cycles.samples = 4 if draft else 12
+    sc.cycles.samples = 4 if draft else 8 if '--props' in sys.argv else 12
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 3
     sc.cycles.diffuse_bounces = 2
@@ -82,7 +84,7 @@ for glb in args:
     cam.data.clip_end = 180
     hall = '-shelter-' in source.stem
     crossing = '-crossing-' in source.stem
-    width = 980 if draft else 1920
+    width = 980 if draft else 1600 if '--props' in sys.argv else 1920
     aspect = 1.48 if hall else 2.17 if crossing else 1.81
     sc.render.resolution_x = width
     sc.render.resolution_y = round(width/aspect)
@@ -100,9 +102,30 @@ for glb in args:
         'kilns-crossing': (-76, 26, 15, 74, 24, 13),
         'kilns-supply': (-16, 2, 9.2, 25, -51, 22),
         'soundings-shelter': (-43, 44, 31, 51, -21, 7),
-        'soundings-crossing': (-74, 27, 17, 64, 21, 6),
+        'soundings-crossing': (-78, 27, 17, 69, 18, 11),
         'soundings-supply': (-11, 3, 7.5, 26, -29, 25),
     }
+    prop = name.split('-')[-1]
+    if prop in ('outcrop', 'looseCover', 'cradle', 'apron'):
+        low = prop in ('cradle', 'apron')
+        aspect = 1.37 if not low else 1.51
+        sc.render.resolution_y = round(width/aspect)
+        views = [('body', 24 if name == 'soundings-outcrop' else -24, 36 if low else 18),
+                 ('reverse', 144, 57 if low else 27)]
+        close.update({
+            'grove-outcrop': (2, 9, 12, 24, 8, 23),
+            'kilns-outcrop': (-8, 4, 13, 23, 37, 17),
+            'soundings-outcrop': (-8, 8, 12, 21, 23, 8),
+            'grove-looseCover': (1, 5, 12, 15, -31, 11),
+            'kilns-looseCover': (3, 3, 18, 16, 27, 41),
+            'soundings-looseCover': (6, 5, 14, 15, 32, 22),
+            'grove-cradle': (-9, 2, 2, 15, -24, 48),
+            'kilns-cradle': (0, 11, 2, 14, -32, 28),
+            'soundings-cradle': (-8, -9, 2, 15, -12, 30),
+            'grove-apron': (-16, 16, 2, 14, -22, 28),
+            'kilns-apron': (0, 18, 1, 21, 15, 34),
+            'soundings-apron': (0, -19, 3, 17, 27, 19),
+        })
     if finished:
         u, v, h, crop, yaw, pitch = close[name]
         views = [('surface', views[0][1], views[0][2]), ('detail', yaw, pitch)]

@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/apron",
+  "stage": "body",
+  "basedOn": "rift-sites-kilns-apron-views-v01",
+  "title": "回火地风口 · 无色分件",
+  "note": "内径 27，扇形砖带夹住六道通风篦，每道三根弧肋。",
+  "files": [
+    {
+      "file": "front.png",
+      "name": "素模 · 前侧"
+    },
+    {
+      "file": "back.png",
+      "name": "素模 · 背侧"
+    },
+    {
+      "file": "body.glb",
+      "name": "可旋转素模"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:59:32.005Z"
+}
