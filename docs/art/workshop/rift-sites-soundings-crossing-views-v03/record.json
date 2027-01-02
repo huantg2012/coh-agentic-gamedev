@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/ruptured-film/crossing",
+  "stage": "views",
+  "basedOn": "rift-sites-soundings-crossing-concept-v03",
+  "title": "断舷栈桥 · 正交设计与定尺",
+  "note": "检查两岸轮轴与肋架的固定方式，保留桥下净空。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.408Z"
+}

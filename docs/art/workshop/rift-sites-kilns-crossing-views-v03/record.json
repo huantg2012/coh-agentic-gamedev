@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/crossing",
+  "stage": "views",
+  "basedOn": "rift-sites-kilns-crossing-concept-v03",
+  "title": "运炭高架 · 正交设计与定尺",
+  "note": "桥台吃住两道斜坡的推力，轮与轨分列行道两边。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.401Z"
+}

@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/ruptured-film/supply",
+  "stage": "views",
+  "basedOn": "rift-sites-soundings-supply-concept-v03",
+  "title": "系缆补给架 · 正交设计与定尺",
+  "note": "索网与放线轴分别系牢，浮囊收入板边。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.410Z"
+}

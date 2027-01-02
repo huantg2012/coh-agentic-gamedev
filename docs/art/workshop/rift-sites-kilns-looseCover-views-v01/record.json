@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/looseCover",
+  "stage": "views",
+  "basedOn": "rift-sites-kilns-looseCover-concept-v01",
+  "title": "封火风阀 · 正交设计与定尺",
+  "note": "阀足压在方砖上，封环沿锥面收口。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.403Z"
+}

@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/crystal-fibre/looseCover",
+  "stage": "views",
+  "basedOn": "rift-sites-grove-looseCover-concept-v02",
+  "title": "夹根闸箱 · 正交设计与定尺",
+  "note": "看闸槽、横梁和压杆如何连在一起，白根从门板间探出。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.395Z"
+}

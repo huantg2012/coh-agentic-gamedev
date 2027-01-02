@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/crystal-fibre/apron",
+  "stage": "views",
+  "basedOn": "rift-sites-grove-apron-concept-v01",
+  "title": "双弧水尺 · 正交设计与定尺",
+  "note": "前后断开，两弧相对。内径 28，水尺朝外，管口让开信标。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.399Z"
+}

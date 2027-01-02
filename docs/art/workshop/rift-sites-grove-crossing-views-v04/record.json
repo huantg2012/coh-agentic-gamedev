@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "views",
+  "basedOn": "rift-sites-grove-crossing-concept-v04",
+  "title": "盘根桥 · 正交设计与定尺",
+  "note": "看前岸铜轮、后侧双管和对岸的根楔。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.389Z"
+}

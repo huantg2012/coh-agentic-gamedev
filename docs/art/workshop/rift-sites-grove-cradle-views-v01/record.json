@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/crystal-fibre/cradle",
+  "stage": "views",
+  "basedOn": "rift-sites-grove-cradle-concept-v01",
+  "title": "截流筛床 · 正交设计与定尺",
+  "note": "两翼开槽，前唇崩釉，背侧水管下沉。保留中间的翻找空间。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.398Z"
+}

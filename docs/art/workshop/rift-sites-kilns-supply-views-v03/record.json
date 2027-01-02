@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/supply",
+  "stage": "views",
+  "basedOn": "rift-sites-kilns-supply-concept-v03",
+  "title": "窑砖炭槽 · 正交设计与定尺",
+  "note": "两斗向不同方向倾斜，齿扇与底框相连。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.402Z"
+}

@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/ruptured-film/cradle",
+  "stage": "views",
+  "basedOn": "rift-sites-soundings-cradle-concept-v01",
+  "title": "破网抄斗 · 正交设计与定尺",
+  "note": "菱网从后梁下垂，两端断木朝前，软木浮子和坠石分开。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.413Z"
+}

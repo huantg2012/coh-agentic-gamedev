@@ -1,0 +1,19 @@
+{
+  "model": "rift-sites/cinder-ridge/cradle",
+  "stage": "views",
+  "basedOn": "rift-sites-kilns-cradle-concept-v01",
+  "title": "三耳支烧托 · 正交设计与定尺",
+  "note": "三臂偏向碗足，碗内挂白釉，外壁烧红。中孔直径 12。",
+  "files": [
+    {
+      "file": "views.png",
+      "name": "正、侧、背与俯视设计"
+    },
+    {
+      "file": "dimensions.png",
+      "name": "尺寸详图 · 地图装配"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T08:49:41.406Z"
+}
