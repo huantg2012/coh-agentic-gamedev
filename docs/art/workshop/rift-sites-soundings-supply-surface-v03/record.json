@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/supply",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-supply-body-v03",
+  "title": "系缆补给架 · 表面与局部",
+  "note": "缆轴压在架的一头，三枚结网浮囊悬在另一头。架脚沿旧舷板低伏，可供遮挡。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.217Z"
+}

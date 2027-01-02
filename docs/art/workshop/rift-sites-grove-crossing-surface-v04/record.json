@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/crossing",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-crossing-body-v04",
+  "title": "盘根桥 · 表面与局部",
+  "note": "泵轮仍咬住引水管，根系在对岸掐紧石台。桥面让给运水工，桥下留出横穿的干道。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.106Z"
+}

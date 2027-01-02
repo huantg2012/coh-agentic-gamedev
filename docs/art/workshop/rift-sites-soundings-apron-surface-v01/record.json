@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/apron",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-apron-body-v01",
+  "title": "导缆滑靴 · 表面与局部",
+  "note": "靠泊时引缆滑进双木轨，在后端绕过导轮。盐蚀了铜包头，缆痕仍指向引航灯。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.248Z"
+}

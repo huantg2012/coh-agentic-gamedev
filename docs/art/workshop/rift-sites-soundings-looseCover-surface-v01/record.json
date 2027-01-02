@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/looseCover",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-looseCover-body-v01",
+  "title": "止锚绞盘 · 表面与局部",
+  "note": "搁浅后，咬爪依然死扣着放锚轮。残船仅留下小块甲板和这座厚实的制动器。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.226Z"
+}

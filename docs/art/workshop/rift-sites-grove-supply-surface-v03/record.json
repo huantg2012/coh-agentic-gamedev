@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/supply",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-supply-body-v03",
+  "title": "编根补给筐 · 表面与局部",
+  "note": "采样工把三只窄口陶罐插进各自的编格，浸水的根条向外鼓起。玩家可以贴着筐身借掩护。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.121Z"
+}

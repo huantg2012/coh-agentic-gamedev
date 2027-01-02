@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/crossing",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-crossing-body-v03",
+  "title": "运炭高架 · 表面与局部",
+  "note": "卷轮带动装炭车跨过热沟。成排挡灰片迎向上升气流，窑工可以走桥下阴处。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.159Z"
+}

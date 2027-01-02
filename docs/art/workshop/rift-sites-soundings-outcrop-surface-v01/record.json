@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/outcrop",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-outcrop-body-v01",
+  "title": "退潮壳浪 · 表面与局部",
+  "note": "一片船壳钙化在退潮的瞬间。外侧结满藤壶，内侧破膜拉丝，空腔朝向浪退的一边。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.234Z"
+}

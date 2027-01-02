@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/cradle",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-cradle-body-v01",
+  "title": "截流筛床 · 表面与局部",
+  "note": "旧渠截住漂来的纤维。水走两头的篦子，翻找物落在中间的搪瓷浅槽里。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.139Z"
+}

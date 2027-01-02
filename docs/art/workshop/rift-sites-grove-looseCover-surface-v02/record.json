@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/looseCover",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-looseCover-body-v02",
+  "title": "夹根闸箱 · 表面与局部",
+  "note": "引水渠的铜螺杆压住两道木闸，老根仍沿缝撑开一角。方箱两侧的提耳露在低掩体上。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.129Z"
+}

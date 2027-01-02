@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/apron",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-apron-body-v01",
+  "title": "回火地风口 · 表面与局部",
+  "note": "钟下的六道风口把余热带回窑膛。工人曾沿红白相间的耐火砖跨过铸栅。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.199Z"
+}

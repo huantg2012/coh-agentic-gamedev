@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/looseCover",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-looseCover-body-v01",
+  "title": "封火风阀 · 表面与局部",
+  "note": "停窑后用陶锥封死风口，重环紧箍裂开的釉壳。围绕阀体可从四边探身。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.184Z"
+}

@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/cradle",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-cradle-body-v01",
+  "title": "三耳支烧托 · 表面与局部",
+  "note": "窑工用三只带釉的支碗托住坯料，停火后碗边裂成薄片，残料积在中心。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.194Z"
+}

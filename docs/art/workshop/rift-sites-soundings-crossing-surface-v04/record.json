@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/ruptured-film/crossing",
+  "stage": "surface",
+  "basedOn": "rift-sites-soundings-crossing-body-v04",
+  "title": "断舷栈桥 · 表面与局部",
+  "note": "船工把断舷拖上岸当桥。左岸的斜锚挂在翘起的船首，另一岸鲸肋上还挂着撕开的膜。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.209Z"
+}

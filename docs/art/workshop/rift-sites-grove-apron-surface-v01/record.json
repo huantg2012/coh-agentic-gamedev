@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/apron",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-apron-body-v01",
+  "title": "双弧水尺 · 表面与局部",
+  "note": "引潮工绕着闸轮读水位。木扇面外圈嵌着褪色瓷尺，四支折管朝内引水。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.147Z"
+}

@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/crystal-fibre/outcrop",
+  "stage": "surface",
+  "basedOn": "rift-sites-grove-outcrop-body-v01",
+  "title": "攀晶断层 · 表面与局部",
+  "note": "一条褪色的老根劈开板岩，晶体沿同一条受力缝出露。岩顶的不对称尖梢勾出挡路轮廓。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.135Z"
+}

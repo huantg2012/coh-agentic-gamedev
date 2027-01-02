@@ -1,0 +1,23 @@
+{
+  "model": "rift-sites/cinder-ridge/supply",
+  "stage": "surface",
+  "basedOn": "rift-sites-kilns-supply-body-v03",
+  "title": "窑砖炭槽 · 表面与局部",
+  "note": "一只翻斗接炭，一只翻起倒灰。扇齿停在半程，斗口勾出低矮掩体的两端。 局部图可对照不同材料的断口与接缝。",
+  "files": [
+    {
+      "file": "surface.png",
+      "name": "材质全景"
+    },
+    {
+      "file": "detail.png",
+      "name": "材质近景"
+    },
+    {
+      "file": "surface.glb",
+      "name": "可旋转材质稿"
+    }
+  ],
+  "reviews": [],
+  "date": "2027-01-02T09:02:25.170Z"
+}
