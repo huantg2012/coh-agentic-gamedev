@@ -1,3 +1,4 @@
+import type { PropKey } from '../showroom/rift-props';
 import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { isR100DepartureWorld } from '@/generation/world-study/r100-world-selection';
 import { linkedWeatherSeed } from '@/generation/world-study/rift-climate';
@@ -127,6 +128,27 @@ let stopPlayback: (() => void) | undefined;
 let routeView: Playback | undefined;
 let trackPatrol = false;
 let focus: Facility | undefined;
+let pendingProp: PropKey | undefined;
+function inspectProp(fallback = false) {
+  if (!pendingProp || !preview || !state.model || state.stage !== 'static') return;
+  if (!fallback && !preview.hasScenery() && !sceneryButton.hidden) {
+    if (!loadingScenery) sceneryButton.click();
+    return;
+  }
+  const key = pendingProp;
+  pendingProp = undefined;
+  const at = preview.focusProp(key);
+  const control = document.querySelector<HTMLButtonElement>('[data-prop="'+key+'"]');
+  if (!at) {
+    notice('当前布景里没有找到这件地物。');
+    return;
+  }
+  const hint = at.count > 1 ? ' · 再点近看切换' : '';
+  el('readout').textContent = (control?.parentElement?.querySelector('b')?.textContent ?? '地物') + '  ' +
+    at.index + ' / ' + at.count + '　X ' + at.x + '　Y ' + at.y + hint;
+  control?.focus({preventScroll:true});
+  el('preview').scrollIntoView({block:'nearest'});
+}
 let weatherSpot: WeatherSpot | undefined;
 let weatherLamp = true;
 const past: Field[] = [],
@@ -238,8 +260,12 @@ sceneryButton.onclick = async () => {
     ]);
     if (request || sceneryButton.hidden || preview !== target || shown() !== field || source !== trialSource) return;
     target.setScenery(module.buildScenery(source, JSON.stringify(serialize(field))));
-    notice('已加载试玩地貌和地标。切回全图后可检查通行边界。');
+    if (pendingProp) inspectProp();
+    else notice('已加载试玩地貌和地标。切回全图后可检查通行边界。');
   } catch (error) {
+    // Even an invalid placement can be inspected and moved in the plan.
+    if (pendingProp === 'looseCover') inspectProp(true);
+    pendingProp = undefined;
     notice('未能加载试玩布景，仍可使用原沙盘。' + (error instanceof Error ? error.message : String(error)));
   } finally {
     loadingScenery = false;
@@ -261,7 +287,8 @@ async function showModel() {
     preview.update(shown(), weatherSpot, state.siteStyle === 'field', cutaway);
     if (routeView) preview.seekRoute(shown(), routeView, trackPatrol);
     sceneryState();
-    if (focus) {
+    if (pendingProp) inspectProp();
+    else if (focus) {
       preview.focus(focus);
       focus = undefined;
     }
@@ -347,6 +374,7 @@ function refresh() {
     // Earlier maps can still frame a facility without the weather controls.
     state.siteStyle = undefined;
   }
+  if (!state.model || state.stage !== 'static') pendingProp = undefined;
   if (state.siteStyle === 'cut') {
     const selected = facilities(f).find(p => p.id === state.facilityId);
     if (state.comparing || selected?.type !== 'building' || selected.hidden) state.siteStyle = 'plan';
@@ -1378,6 +1406,15 @@ el('panel').onclick = (e) => {
     revealFacility();
     return;
   }
+  if (b.dataset.prop) {
+    if (request) return;
+    state.layers.structures = true;
+    state.siteStyle = 'field';
+    focus = undefined;
+    pendingProp = b.dataset.prop as PropKey;
+    view(true);
+    return;
+  }
   if (b.dataset.facility) {
     commit(editFacility(draft, state.facilityId, b.dataset.facility as 'turn' | 'toggle' | 'reset'));
     return;
@@ -1388,6 +1425,7 @@ el('panel').onclick = (e) => {
     if (b.id === 'trial-near') return startTrial({ near: pick });
     state.layers.structures = true;
     if (b.id === 'look-facility' || b.id === 'section-facility') {
+      pendingProp = undefined;
       focus = pick;
       state.siteStyle = draft.weather.cycle ? b.id === 'section-facility' ? 'cut' : 'field' : undefined;
       view(true);

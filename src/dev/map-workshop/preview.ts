@@ -1,3 +1,5 @@
+import { propCamera } from './prop-camera';
+import type { PropKey } from '../showroom/rift-props';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { keeperEyeHeight } from '@/config/rift-distance';
@@ -451,6 +453,34 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
     schedule();
   }
 
+  // Repeated clicks step through actual instances. The selected object's
+  // world transform includes any private scale and yaw applied by its pile.
+  let lastProp: T.Mesh | undefined;
+  function focusProp(key: PropKey) {
+    if (!field) return;
+    const parent = key === 'looseCover' ? buildings : scenery?.root;
+    if (!parent) return;
+    const found: T.Mesh[] = [];
+    parent.updateWorldMatrix(true, true);
+    parent.traverse(o => {
+      if (o instanceof T.Mesh && o.userData.riftProp === key) found.push(o);
+    });
+    if (!found.length) return;
+    const index = lastProp ? (1 + found.indexOf(lastProp)) % found.length : 0;
+    const node = found[index]!;
+    lastProp = node;
+    if (inside) view(false);
+    fit = false;
+    framed = undefined;
+    const {target:center,position} = propCamera(node,key,camera,scenery?[buildings,scenery.root]:[buildings]);
+    camera.position.copy(position);
+    orbit.target.copy(center);
+    orbit.update();
+    refreshPins();
+    schedule();
+    return {index:index+1, count:found.length, x:Math.round(center.x), y:Math.round(center.z)};
+  }
+
   function focus(p: Facility) {
     if (!field) return;
     if (inside) view(false);
@@ -590,6 +620,7 @@ export function createPreview(host: HTMLElement, pause?: () => void) {
   return {
     update,
     focus,
+    focusProp,
     seekRoute,
     leaveRoute() {
       if (route.time() === undefined) return;

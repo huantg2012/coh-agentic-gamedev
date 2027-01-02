@@ -3,7 +3,9 @@ import { R100_NATIVE_WORLDS } from '@/generated/r100-native-worlds';
 import { facilityParts } from '@/generation/world-study/rift-facilities';
 import { habitatBlocks } from '@/generation/world-study/rift-habitats';
 import { createRiftRelief } from '@/generation/world-study/rift-relief';
-import { buildRiftStructures, type Construction } from '@/systems/crystal/rift-structures';
+import { propNames } from './rift-props';
+import { trialCover } from '@/generation/world-study/rift-surface';
+import { buildRiftStructures, propStudy, type Construction } from '@/systems/crystal/rift-structures';
 import type { Registry } from './catalog';
 
 // Present the survey orientation on a level base. The map workshop also
@@ -27,11 +29,11 @@ export default function riftSites({ add }: Pick<Registry, 'add'>) {
     const show = (
       key: string,
       title: string,
-      sample: Pick<Construction, 'decks' | 'structures'>,
+      sample: Pick<Construction, 'decks' | 'structures'> | ReturnType<typeof propStudy>,
       pitch: number,
     ) => {
       // Preserve the plan's five parts for inspection, including the removable canopy.
-      const roots = buildRiftStructures({ ...terrain, ...sample }, true);
+      const roots = Array.isArray(sample) ? sample : buildRiftStructures({ ...terrain, ...sample }, true);
       add({
         id: 'rift-sites/' + worldId + '/' + key,
         name: title,
@@ -76,5 +78,18 @@ export default function riftSites({ add }: Pick<Registry, 'add'>) {
       },
       0.36,
     );
+    const names = propNames[archetype];
+    show(
+      'looseCover',
+      names.looseCover + ' · 独立矮掩体',
+      {
+        decks: [],
+        structures: [{ ...centre, kind: 'cover', place: 'trial', ...trialCover }],
+      },
+      0.39,
+    );
+    show('outcrop', names.outcrop + ' · 阻挡岩冠', propStudy(archetype, 'outcrop'), 0.3);
+    show('cradle', names.cradle + ' · 翻找点托座', propStudy(archetype, 'cradle'), 0.71);
+    show('apron', names.apron + ' · 撤离信标基座', propStudy(archetype, 'apron'), 0.74);
   }
 }

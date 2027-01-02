@@ -333,7 +333,7 @@ async function checkArchives(entries: Map<string, T.Object3D[]>) {
     entries.delete(row.model);
   }
   assert.equal(entries.size, 0, 'missing archived shapes '+[...entries.keys()].join(', '));
-  console.log('九件设施的标准件与已完整留档版本的素模逐面一致。');
+  console.log('二十一件设施的标准件与已完整留档版本的素模逐面一致。');
 }
 
 // A width/length swap can pass footprint tests while boxes, hanging roots
@@ -436,7 +436,7 @@ riftSites({
   },
 });
 
-assert.equal(shapes.size,9);
+assert.equal(shapes.size,21);
 if (process.argv.includes('--archive')) await checkArchives(shapes);
 checkCurvedSill();
 

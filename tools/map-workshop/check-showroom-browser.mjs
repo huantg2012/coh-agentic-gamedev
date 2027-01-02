@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
+const parts = ['crossing','shelter','supply','looseCover','outcrop','cradle','apron'];
 const tmp = await mkdtemp(resolve('node_modules/.rift-sites-'));
 const worlds = [
   ['crystal-fibre', 'grove', 'low'],
@@ -41,9 +42,9 @@ async function catalog() {
   await card('rift-sites/cinder-ridge/crossing').and(page.locator('[aria-pressed=true]')).waitFor();
   assert.equal(await page.textContent('#title'), '运炭高架');
   await page.locator('input[type=search]').fill('裂隙设施');
-  assert.equal(await page.locator('[data-model]:visible').count(), worlds.length * 3);
+  assert.equal(await page.locator('[data-model]:visible').count(), worlds.length * parts.length);
   for (const [world] of worlds) {
-    for (const key of ['crossing', 'shelter', 'supply']) {
+    for (const key of parts) {
       const id = 'rift-sites/' + world + '/' + key;
       const button = card(id);
       await button.click();
@@ -56,7 +57,7 @@ async function catalog() {
     }
   }
   await page.close();
-  console.log('三地九组桥梁、建筑和掩体均可检索、渲染和分件查看。');
+  console.log('三地二十一件建筑和地物均可检索、渲染和分件查看。');
 }
 
 async function workshop() {
@@ -65,7 +66,7 @@ async function workshop() {
   await subject.waitFor();
   const steps = ['concept', 'views', 'body', 'surface', 'review'];
   for (const [world] of worlds) {
-    for (const key of ['crossing', 'shelter', 'supply']) {
+    for (const key of parts) {
       const id = 'rift-sites/' + world + '/' + key;
       await subject.selectOption(id);
       assert.equal(new URL(page.url()).searchParams.get('model'), id);

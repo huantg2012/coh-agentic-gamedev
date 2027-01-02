@@ -1,11 +1,12 @@
 /** Capture installed models with the public editor controls on an isolated port.
  * SITE_SHOTS=/tmp/field node tools/art/rift-sites/scenes.mjs [grove|kilns|soundings] */
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 const shots = process.env.SITE_SHOTS;
+const props = process.env.SITE_PART === 'props';
 assert(shots, '请通过 SITE_SHOTS 选择要保存的目录');
 await mkdir(shots, { recursive: true });
 // Pin the two rolls ONLY in this photo session, so a reader can return
@@ -62,12 +63,66 @@ try {
     const ids = await menu.locator('option').evaluateAll((opts) => opts.map((o) => o.value));
     assert.equal(new URL(page.url()).searchParams.get('weatherSeed'), String(weatherSeed));
     console.log(region, seed, weatherSeed, ids);
+    const note = async (part, caption) => {
+      if (props)
+        await writeFile(
+          join(shots, region + '-' + part + '-note.txt'),
+          '地图工坊实景，低污染，地图种子 ' + seed + '，天气种子 ' + weatherSeed + '。' + caption + '\n',
+        );
+    };
+    async function prop(part) {
+      const control = page.locator('[data-prop="' + part + '"]');
+      await control.click();
+      try {
+        await page.waitForFunction(
+          () => /X .*Y /.test(document.querySelector('#readout')?.textContent),
+          undefined,
+          { timeout: 20000 },
+        );
+      } catch (error) {
+        console.log(
+          await page.evaluate(() =>
+            ['readout', 'notice', 'trial', 'scenery'].map((k) =>
+              document.getElementById(k)?.outerHTML.slice(0, 235),
+            ),
+          ),
+        );
+        await page.screenshot({ path: join(shots, region + '-failure.jpg') });
+        throw error;
+      }
+      await loaded;
+      await page.waitForSelector('#notice', { state: 'hidden' });
+      const canvas = page.locator('#preview canvas');
+      const name = region + '-' + part;
+      const next = Number(process.env['SHOT_' + region + '_' + part] || 1);
+      for (let i = 1; i <= next; i++) {
+        if (i > 1) await control.click();
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+        await canvas.screenshot({ path: join(shots, name + '-field.jpg'), type: 'jpeg', quality: 95 });
+        console.log(name, await page.textContent('#readout'));
+      }
+      const position = (await page.textContent('#readout')).match(/X [-\d]+\s+Y [-\d]+/);
+      assert(position);
+      await note(part, (part === 'looseCover' ? '临时草案中的手放掩体。' : '') + position[0] + '。');
+      assert.deepEqual(errors, []);
+    }
+    if (props)
+      for (const part of ['outcrop', 'cradle', 'apron']) {
+        if (!process.env.PROP_ONLY || part === process.env.PROP_ONLY) await prop(part);
+      }
     for (const [part, start] of [
       ['shelter', 'room-'],
       ['supply', 'cover-'],
       ['crossing', 'bridge'],
     ]) {
-      if (process.env.SITE_PART && process.env.SITE_PART !== part) continue;
+      if (
+        props
+          ? part === 'shelter' || process.env.PROP_ONLY
+          : process.env.SITE_PART && process.env.SITE_PART !== part
+      )
+        continue;
       const id = ids.find((i) => i.startsWith(start));
       assert(id, '地图没有' + part);
       await menu.selectOption(id);
@@ -103,13 +158,14 @@ try {
         console.log(subject, id, style);
       }
       await save('field');
+      await note(part, '设施 ' + id + '。');
       if (part === 'shelter') {
         await page.click('[data-site-style=cut]');
         await save('cut');
         await page.click('[data-site-style=field]');
       }
     }
-    if (process.env.SITE_PART && process.env.SITE_PART !== 'shelter') {
+    if (!props && process.env.SITE_PART && process.env.SITE_PART !== 'shelter') {
       await page.close();
       continue;
     }
@@ -122,6 +178,7 @@ try {
       ['over', 'crossing-top'],
       ['under', 'crossing-under'],
     ]) {
+      if (props && (!key.startsWith('crossing-') || process.env.PROP_ONLY)) continue;
       if (process.env.SITE_PART === 'shelter' && !key.startsWith('shelter-')) continue;
       await page.selectOption('#front-location', seat);
       await page.waitForSelector('#front-exposure:visible');
@@ -137,6 +194,31 @@ try {
         .screenshot({ path: join(shots, region + '-' + key + '.jpg'), type: 'jpeg', quality: 95 });
       console.log(region, seat, await page.textContent('#front-exposure'));
       assert.deepEqual(errors, []);
+    }
+    if (props && (!process.env.PROP_ONLY || process.env.PROP_ONLY === 'looseCover')) {
+      await page.click('[data-stage=static]');
+      await page.click('#plan');
+      await page.click('#fit');
+      await page.selectOption('#choice', '0');
+      await page.click('[data-tool=add]');
+      const map = page.locator('#map');
+      const box = await map.boundingBox();
+      for (const [u, v] of [
+        [0.4, 0.45],
+        [0.57, 0.46],
+        [0.32, 0.43],
+        [0.73, 0.44],
+        [0.62, 0.54],
+        [0.38, 0.55],
+        [0.5, 0.5],
+      ]) {
+        await map.click({ position: { x: box.width * u, y: box.height * v } });
+        if (!(await page.isEnabled('[data-prop=looseCover]'))) continue;
+        if (!(await page.locator('#checks .warning').count())) break;
+        await page.click('#undo');
+      }
+      assert(await page.isEnabled('[data-prop=looseCover]'), '需要另选一处可用的手放点');
+      await prop('looseCover');
     }
     await page.close();
   }

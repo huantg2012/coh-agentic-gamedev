@@ -1,4 +1,6 @@
 import { habitatPlan } from '@/generation/world-study/rift-habitats';
+import { RIFT_DISTRICTS } from '@/generated/rift-districts';
+import { propNames, type PropKey } from '../showroom/rift-props';
 import { wayName } from './rehearsal';
 import { rehearsalPanel } from './rehearsal-view';
 import { walkthroughs } from './walkthrough';
@@ -53,6 +55,40 @@ function itinerary(check: Inspection) {
     )
     .join('');
   return '<h4>' + d.name + ' · 地面路线</h4>' + routes + plot;
+}
+
+const propRoles: Record<PropKey, string> = {
+  outcrop: '阻挡岩冠',
+  cradle: '翻找点托座',
+  apron: '撤离信标基座',
+  looseCover: '独立矮掩体',
+};
+
+export function propPanel(f: Field) {
+  const place =
+    f.surface?.districts.archetype ?? RIFT_DISTRICTS.find((d) => d.worldId === f.world)?.archetype;
+  if (!place) return '';
+  const region = { grove: 'grove', ridge: 'kilns', inlet: 'soundings' }[place];
+  const atlas = import.meta.env.DEV
+    ? `<a id="prop-atlas" target="_blank" rel="noopener" href="./docs/qa/artifacts/rift-environment/props.html#${region}/surface">本地域静物图册 ↗</a>`
+    : '';
+  const rows = (Object.keys(propRoles) as PropKey[]).map((key) => {
+    const name = propNames[place][key];
+    const workshop = './model-showroom.html?study=workshop&amp;model=rift-sites/' + f.world + '/' + key;
+    const missing = key === 'looseCover' && !f.pins.some((p) => p.kind === 'cover');
+    const supported = !!f.surface && (import.meta.env.DEV || key === 'looseCover');
+    const hint = missing ? '先在平面图中放置掩体' : '在沙盘中近看' + name;
+    return `<div class="facility-art" role="group" aria-label="${propRoles[key]} · ${name}">
+      <span style="flex:1"><b>${name}</b><br><span style="color:var(--muted)">${propRoles[key]}</span></span>
+      <a target="_blank" rel="noopener" aria-label="${name}模型" href="${workshop}&amp;stage=review&amp;view=live">模型 ↗</a>
+      <a target="_blank" rel="noopener" aria-label="${name}三视图" href="${workshop}&amp;stage=views">三视图 ↗</a>
+      <button type="button" ${supported ? '' : 'hidden'} style="padding:2px 7px" data-prop="${key}" aria-label="${hint}" title="${hint}" ${missing ? 'disabled' : ''}>近看</button>
+    </div>`;
+  });
+  return `<section class="facilities" aria-label="地物模型">
+    <h4 class="facility-art" style="justify-content:space-between">建模工坊 ${atlas}</h4>
+    ${rows.join('')}
+  </section>`;
 }
 
 export function facilityPanel(f: Field, s: PanelState, check: Inspection) {

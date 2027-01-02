@@ -9,7 +9,7 @@ import { weatherControls } from './weather-panel';
 import type { Layers } from './plan';
 import type { Brush, Inspection } from './terrain';
 import type { TracePoint } from './survey';
-import { facilityPanel, surveyPanel } from './survey-panel';
+import { facilityPanel, propPanel, surveyPanel } from './survey-panel';
 import { rehearsalPanel } from './rehearsal-view';
 
 export type Stage = 'plan' | 'terrain' | 'static' | 'enemies' | 'weather' | 'survey';
@@ -319,7 +319,7 @@ export function panelHTML(f: Field, s: PanelState, check: Inspection) {
       (enemy
         ? '<p>巡逻用线段表示，群落只标中心。巨兽按时间袭击，没有固定出生点。</p>'
         : '<p>手放掩体的底面为 24 × 24，高 23 个单位。岩体沿用正式模型的阻挡轮廓。</p>');
-    if (!enemy) html += facilityPanel(f, s, check);
+    if (!enemy) html += propPanel(f) + facilityPanel(f, s, check);
   }
   if (s.model && !s.routeEye && s.stage !== 'weather')
     html += '<button id="edit" class="row primary">返回平面图编辑</button>';
