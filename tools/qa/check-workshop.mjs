@@ -219,6 +219,10 @@ try {
   });
   await click('#copy');
   const copiedLink = await page.evaluate(() => window.copiedLink);
+  await click('#open-craft');
+  await click('#copy-brief');
+  await page.waitForFunction(() => window.copiedLink.startsWith('# 模型开工提纲'));
+  await click('#craft-close');
   await page.goto(copiedLink);
   await page.waitForSelector('#clip:visible');
   assert.equal(await page.inputValue('#clip'), '1');
@@ -347,6 +351,11 @@ try {
     await page.selectOption('#subject', id);
     assert.deepEqual(await steps(), full);
   }
+  assert.equal(await page.locator('#missing').isVisible(), true);
+  await click('#open-craft');
+  await click('#craft nav [value=brief]');
+  assert(await page.isVisible('#craft-brief'));
+  await click('#craft-close');
   assert.equal(await page.locator('#missing').isVisible(), true);
   await click('#back');
   await page.waitForSelector('[data-model=Bearer][aria-pressed=true]');

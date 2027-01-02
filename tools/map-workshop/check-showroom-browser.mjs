@@ -111,8 +111,26 @@ async function workshop() {
       await page.click('#archive');
     }
   }
+  await page.selectOption('#subject', 'rift-sites/crystal-fibre/shelter');
+  await page.click('[data-stage=views]');
+  const drawing = await page.inputValue('#revision');
+  await page.click('#open-craft');
+  assert.equal(new URL(page.url()).searchParams.get('craft'), 'views');
+  assert.match(await page.getAttribute('#craft article a', 'href'), /-views-v05/);
+  for (const topic of steps) {
+    await page.click('#craft nav button[value="' + topic + '"]');
+    const images = page.locator('#craft img');
+    assert.equal(await images.count(), 3);
+    await images.evaluateAll((nodes) => Promise.all(nodes.map((img) => img.decode())));
+  }
+  await page.keyboard.press('ArrowRight');
+  assert.match(await page.textContent('#craft-brief'), /独立绘制/);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#craft', { state: 'hidden' });
+  assert.equal(await page.inputValue('#revision'), drawing);
+  assert.equal(await page.textContent('#heading'), '三视图');
   await page.close();
-  console.log('三地九件设施的五阶段记录、可旋转素模和当前模型均可打开。');
+  console.log('三地设施的五阶段记录、可旋转素模、当前模型与建模精研均可打开。');
 }
 
 async function tour(study, grade) {
