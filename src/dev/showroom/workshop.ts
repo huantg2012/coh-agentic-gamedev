@@ -1,3 +1,4 @@
+import { craftDesk } from './craft';
 import { lodPicker } from './lod-picker';
 import { hasMotionStudy } from '@/arsenal/motion-workshop';
 import { outfitBaseId } from '@/systems/outfit/catalog';
@@ -301,6 +302,7 @@ export async function workshop() {
   const files = get<HTMLInputElement>('files'),
     snap = get<HTMLInputElement>('snapshot');
   const picture = imageControls();
+  const craft = craftDesk(initial, url);
   const motion = motionTools(studio);
   const lod = lodPicker(studio, params, url);
   let hasLiveLevels = false;
@@ -401,6 +403,7 @@ export async function workshop() {
       mode: returnMode,
     });
     if (type.value) q.set('type', type.value);
+    if (craft.dialog.open) q.set('craft', craft.page);
     lod.save(q, hasLiveLevels);
     if (rendering && hasLiveLevels) q.set('viewMode', studio.mode);
     if (row) q.set('revision', row.id);
@@ -494,6 +497,8 @@ export async function workshop() {
       stage[3] +
       '。' +
       (reference ? '可先透视检查上一步的素模，参考文件不计入本阶段。' : '当前模型仅供参考。');
+    if (stage[0] === 'concept' || stage[0] === 'views')
+      get('need').textContent += '\n' + craft.placeholder(stage[0]);
     get('missing').hidden = !!row;
     get('history').hidden = get('comments').hidden = !row;
     button('archive').disabled = !row && !reference;
@@ -784,9 +789,11 @@ export async function workshop() {
       notify(link.href);
     }
   };
+  button('open-craft').onclick = () => craft.open(stages[step]![0]);
   document.addEventListener('keydown', (e) => {
     if (
       dialog.open ||
+      craft.dialog.open ||
       e.target instanceof HTMLSelectElement ||
       e.target instanceof HTMLInputElement ||
       e.altKey ||
@@ -842,6 +849,7 @@ export async function workshop() {
     offerSources(review);
     files.disabled = false;
     get('error').textContent = '';
+    form.querySelector('textarea')!.placeholder = review ? '' : craft.placeholder(stages[step]![0]);
     get('editor-title').textContent = review ? '写评审' : '记录产出';
     get('note-label').textContent = review ? '评审意见' : '制作说明';
     get('target').textContent = [model.name, stages[step]![1], ...(review ? [row!.title] : [])].join('　/　');
@@ -904,6 +912,8 @@ export async function workshop() {
     Number(params.get('item')),
     params.get('view'),
   );
+  const handout = params.get('craft');
+  if (handout) craft.open(handout);
   let last = performance.now();
   function loop(now: number) {
     if (rendering) motion.draw(Math.min(0.05, (now - last) * 0.001));

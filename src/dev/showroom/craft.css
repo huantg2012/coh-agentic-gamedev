@@ -1,0 +1,152 @@
+#open-craft {
+  color: var(--a);
+  font-size: 13px;
+}
+#craft {
+  width: min(1080px, 94vw);
+  max-height: 94dvh;
+  padding: 0 26px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid #475155;
+  border-radius: 12px;
+  box-shadow: 0 24px 88px #0009;
+  overscroll-behavior: contain;
+}
+#craft::backdrop {
+  background: #06090ce0;
+}
+#craft .craft-bar,
+#craft nav {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#craft .craft-bar {
+  padding: 15px 0;
+  color: var(--sub);
+}
+#craft h2 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ink);
+  letter-spacing: 0.05em;
+}
+#craft button {
+  min-height: 32px;
+}
+#craft-close,
+#copy-brief,
+#craft nav button:last-child {
+  margin-left: auto;
+}
+#craft nav {
+  margin: 0;
+  padding-block: 9px;
+  border-block: 1px solid var(--edge);
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#craft nav button {
+  padding-inline: 15px;
+}
+#craft h3 {
+  font-size: 20px;
+  margin: 20px 0 6px;
+  font-weight: 550;
+}
+#craft p {
+  font-size: 14px;
+  color: #bec9cb;
+  line-height: 1.75;
+  margin: 0;
+}
+#craft-examples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-block: 18px;
+}
+#craft article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+#craft article a:first-child {
+  width: 100%;
+  color: #ebe5d6;
+  font-size: 15px;
+  font-weight: 600;
+}
+#craft img {
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  background: #111618;
+}
+#craft article p {
+  margin: 7px 0 9px;
+  font-size: 13px;
+  flex: 1;
+}
+#craft-tip {
+  border-block: 1px solid var(--edge);
+  padding: 12px 0;
+  font-size: 13px;
+}
+#craft-brief {
+  max-height: max(150px, calc(92dvh - 190px));
+  overflow: auto;
+  padding: 0 16px 16px 0;
+  border-bottom: 1px solid var(--edge);
+}
+#craft-brief h3:not(:first-child) {
+  font-size: 15px;
+  color: var(--a);
+}
+#craft-brief ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.85;
+  color: #c8d0d1;
+}
+#craft-brief p + p {
+  margin-top: 8px;
+}
+@media (max-height: 760px) {
+  #craft .craft-bar {
+    padding: 8px 0;
+  }
+  #craft nav {
+    padding-block: 5px;
+  }
+  #craft h3 {
+    margin-top: 12px;
+  }
+  #craft-examples {
+    margin-block: 12px;
+  }
+  #craft img {
+    max-height: 25vh;
+  }
+  #craft-tip {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 760px) {
+  #craft {
+    padding-inline: 16px;
+  }
+  #craft-examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #craft nav button {
+    padding-inline: 8px;
+  }
+  #craft .craft-bar span:empty {
+    display: none;
+  }
+}

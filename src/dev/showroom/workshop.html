@@ -82,7 +82,7 @@
   </section>
   <aside id="ledger">
     <section>
-      <h2>本阶段目标</h2>
+      <h2>本阶段目标 <button id="open-craft" aria-haspopup="dialog" aria-controls="craft">建模精研</button></h2>
       <p id="goal"></p>
     </section>
     <section id="history" hidden>
@@ -104,6 +104,25 @@
     </section>
   </aside>
 </main>
+<dialog id="craft" aria-labelledby="craft-title">
+  <div class="craft-bar">
+    <h2 id="craft-title">建模精研</h2>
+    <span>三地建筑制作手记</span>
+    <button id="craft-close" aria-label="关闭建模精研" autofocus>关闭　×</button>
+  </div>
+  <nav aria-label="查看制作经验"></nav>
+  <section id="craft-lesson">
+    <h3></h3>
+    <p></p>
+    <div id="craft-examples"></div>
+    <p id="craft-tip"></p>
+  </section>
+  <section id="craft-brief" aria-label="模型开工提纲" tabindex="0" hidden></section>
+  <div class="craft-bar">
+    <span id="craft-status" role="status"></span>
+    <button id="copy-brief" class="primary">复制开工提纲</button>
+  </div>
+</dialog>
 <dialog id="editor">
   <form>
     <h2 id="editor-title"></h2>
